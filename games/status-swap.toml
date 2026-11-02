@@ -1,4 +1,5 @@
 name = "Status Swap"
+summary = "Slowly flip who has the power"
 description = "Start a scene with one high-status and one low-status character. Over the scene, gradually flip who has power."
 how_to_play = "The suggestion says who starts high status and who starts low. Play the scene and gradually flip who has the power, through small shifts in confidence, eye contact (in your voice), who asks and who tells. By the end, the power has swapped."
 minutes = 3

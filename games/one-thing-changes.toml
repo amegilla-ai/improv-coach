@@ -1,4 +1,5 @@
 name = "One Thing Changes"
+summary = "Replay, change one thing"
 description = "Repeat a short scene several times. Each time, change one detail, like the location, a relationship or a secret, and let everything else adapt."
 how_to_play = "Play a short scene. Each time the host calls a change, start the scene again from the top with that one detail changed, and let everything else adapt to it."
 minutes = 4

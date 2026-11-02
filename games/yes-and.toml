@@ -1,4 +1,5 @@
 name = "Yes, And"
+summary = 'Every line starts "Yes, and"'
 description = "One person makes a statement. The next accepts it and adds something new, starting with \"Yes, and...\". Keep going until the scene finds an ending."
 how_to_play = "You start with a statement inspired by the suggestion. After that, every line (yours and your partner's) begins with \"Yes, and...\", accepts what was just said and adds one new thing. Keep going until the scene finds an ending."
 minutes = 3

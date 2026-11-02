@@ -1,0 +1,26 @@
+name = "Who Are We? Secret Card"
+summary = "Show a secret relationship"
+description = "The thread shows you a secret relationship your partner can't see. Start a scene that makes it clear without naming it. Eight quick two-line scenes."
+how_to_play = "You start. Look at your secret card and say an opening line that makes clear who you are to each other, through how you talk to each other, without announcing it. Your partner answers once, inside your scene: if that fits your card, it came across. Then a new card and a new scene. Eight in all; at the end the coach shows which cards came across."
+minutes = 4
+character = "tom"
+# eight separate two-line scenes: the user's opener, the partner's answer
+max_lines = 16
+# before each of the user's lines the thread shows a random relationship (data/scene-ingredients.json)
+card = "relationship"
+# not used: the cards are the suggestions
+suggestions = ["your secret cards"]
+goal = "A drill of separate two-line scenes, not one long scene. Each of the user's lines starts a brand-new scene, unrelated to the ones before. Answer it with one short line inside that scene, accepting who you are to each other as the user has set it up, then stop. Never decide who you are to each other yourself and never carry anything over from earlier scenes."
+coach_focus = "Initiation: making who you are to each other clear in your first line, through how you talk to each other, without announcing it."
+
+[skill]
+target = "initiation"
+mode = "scene"
+level = 1
+objective = "In each opening line, get the relationship on your secret card across through how you talk to each other, without announcing it, clearly enough that someone hearing only that line would know it."
+family = "Who Are We to Each Other?"
+step = "you start, secret card"
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+say = "The user has just started a new scene, unrelated to the earlier ones. Answer inside it in a few words, showing who you think you are to each other through how you talk to them."

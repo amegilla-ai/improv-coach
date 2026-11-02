@@ -1,4 +1,5 @@
 name = "Expert Interview"
+summary = "Be the expert on anything"
 description = "One person interviews the other as a world expert on something absurd, like competitive napping. The expert answers with total confidence."
 how_to_play = "Your partner is a talk-show host interviewing you as the world's leading expert on the suggestion. Answer every question with total confidence and specific made-up detail. Never admit you don't know."
 minutes = 3

@@ -1,4 +1,5 @@
 name = "First Line, Last Line"
+summary = "Get from a first line to a last"
 description = "You're given an opening line and a closing line. Improvise a scene that gets from one to the other."
 how_to_play = "The suggestion gives you a first line and a last line. Open the scene by saying the first line. Together, improvise a scene that earns the last line; the scene ends when you say it."
 minutes = 3

@@ -1,0 +1,25 @@
+name = "One Word POV"
+summary = "Turn a word into a view"
+description = "The thread shows you a secret word your partner can't see. Turn it into your character's point of view, the way they see the world, and show it in your opening line without saying the word. Eight quick two-line scenes."
+source = "Chris Mead"
+how_to_play = "You start. Look at your secret word and decide what kind of person it suggests: how they see the world. Say an opening line that shows that point of view, without saying the word. Your partner answers once, inside your scene. Then a new word and a new scene. Eight in all; at the end the coach shows which came across."
+minutes = 4
+character = "julian"
+# eight separate two-line scenes: the user's opener, the partner's answer
+max_lines = 16
+# before each of the user's lines the thread shows a random topic (data/scene-ingredients.json)
+card = "topic"
+# not used: the cards are the suggestions
+suggestions = ["your secret cards"]
+goal = "A drill of separate two-line scenes, not one long scene. Each of the user's lines starts a brand-new scene, unrelated to the ones before. Answer it with one short line inside that scene, reacting to the way the user's character sees the world, then stop. Never carry anything over from earlier scenes."
+coach_focus = "Character point of view: inventing a clear way of seeing the world from one word, and showing it in the first line through what the character says and cares about, without naming the word."
+
+[skill]
+target = "initiation"
+mode = "scene"
+level = 3
+objective = "In each opening line, show a clear point of view inspired by your secret word, through what your character says and cares about, without saying the word."
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+say = "The user has just started a new scene, unrelated to the earlier ones. Answer inside it in a few words, reacting to how their character sees the world."

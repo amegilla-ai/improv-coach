@@ -166,6 +166,7 @@ fn opener(game: &Game) -> Move {
         starts_with: None,
         lines: None,
         one_idea: true,
+        answers_user: true,
     }
 }
 

@@ -1,0 +1,26 @@
+name = "Where Are We? Secret Card"
+summary = "Show a secret place, unnamed"
+description = "The thread shows you a secret place your partner can't see. Start a scene that makes it clear without naming it. Eight quick two-line scenes."
+how_to_play = "You start. Look at your secret card and say an opening line that makes clear where you are, through what you say and do there, without naming the place. Your partner answers once, inside your scene: if that fits your card, it came across. Then a new card and a new scene. Eight in all; at the end the coach shows which cards came across."
+minutes = 4
+character = "maya"
+# eight separate two-line scenes: the user's opener, the partner's answer
+max_lines = 16
+# before each of the user's lines the thread shows a random place (data/scene-ingredients.json)
+card = "location"
+# not used: the cards are the suggestions
+suggestions = ["your secret cards"]
+goal = "A drill of separate two-line scenes, not one long scene. Each of the user's lines starts a brand-new scene, unrelated to the ones before. Answer it with one short line inside that scene, accepting where you are as the user has set it up, then stop. Never decide where you are yourself and never carry anything over from earlier scenes."
+coach_focus = "Initiation: making where you are clear in your first line, through what you say and do there, without naming the place."
+
+[skill]
+target = "initiation"
+mode = "scene"
+level = 1
+objective = "In each opening line, get the place on your secret card across through what you say and do there, without naming the place, clearly enough that someone hearing only that line would know it."
+family = "Where Are We?"
+step = "you start, secret card"
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+say = "The user has just started a new scene, unrelated to the earlier ones. Answer inside it in a few words, showing where you think you are through one thing you would see or use there."

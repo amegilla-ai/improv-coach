@@ -1,0 +1,32 @@
+name = "What You Just Said Is Important to Me Because..."
+summary = "Say why every line matters"
+description = "After the first line, every line starts \"What you just said is important to me because...\". A slow, quiet scene about really listening and letting it change you."
+source = "Chris Mead"
+how_to_play = "Open the scene with any line. From then on every line, yours and your partner's, starts with \"What you just said is important to me because...\" and says why it matters to your character. Take your time: let what your partner says change how you feel."
+minutes = 3
+character = "maya"
+partner_starts = false
+suggestions = [
+  "two friends on the last night before one moves abroad",
+  "a parent and grown-up child repainting a bedroom",
+  "neighbours waiting for a delayed train",
+  "two volunteers closing up a charity shop",
+  "old bandmates meeting after twenty years",
+]
+ingredients = ["relationship", "location"]
+goal = "A slow, patient scene in which you really listen. After the user's opening line, every line, yours and the user's, starts \"What you just said is important to me because\" and says why it matters to your character."
+coach_focus = "Listening: each line should respond to the exact thing just said, and the characters' point of view should shift as the scene goes on."
+
+[[move]]
+say = "The user just said: \"{added}\". Start with \"What you just said is important to me because\", then say in a few words why that matters to your character, from your life or your relationship."
+starts_with = "What you just said is important to me because"
+check = "statement"
+one_idea = false
+
+[player]
+starts_with = "What you just said is important to me because"
+from_line = 2
+on_break = "The user's last line did not start with \"What you just said is important to me because\". Gently point that out in character first, then give your line."
+
+[drill]
+breaks = ["Okay, let's go then.", "That's nice. Anyway, what's for dinner?"]

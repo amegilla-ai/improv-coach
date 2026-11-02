@@ -78,6 +78,10 @@ pub struct Session {
     pub partner_tokens: Option<crate::llm::Tokens>,
     #[serde(default)]
     pub partner_cost_usd: Option<f64>,
+    /// Secret card drills: the cards shown to the player, in order (the first before their
+    /// first line).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cards: Vec<String>,
     /// The game's Skillz Drillz metadata when it was played (None for an ordinary game).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skill: Option<crate::games::Skill>,
@@ -114,6 +118,7 @@ impl Session {
             brain: None,
             partner_tokens: None,
             partner_cost_usd: None,
+            cards: Vec::new(),
             skill: None,
         }
     }
@@ -145,9 +150,14 @@ pub struct Tally {
 /// scene while the coach is still writing its report cannot be overwritten by the coach's save.
 const RATINGS_FILE: &str = "ratings.json";
 
+/// Secret cards the player gave a thumbs down: never dealt again, and the list to prune
+/// data/scene-ingredients.json from.
+const BAD_CARDS_FILE: &str = "bad-cards.json";
+
 pub struct Store {
     dir: PathBuf,
-    ratings_lock: std::sync::Mutex<()>,
+    /// Guards the read-modify-write of the ratings and bad-cards files.
+    files_lock: std::sync::Mutex<()>,
 }
 
 impl Store {
@@ -155,7 +165,7 @@ impl Store {
         std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
         Ok(Self {
             dir,
-            ratings_lock: std::sync::Mutex::new(()),
+            files_lock: std::sync::Mutex::new(()),
         })
     }
 
@@ -170,7 +180,7 @@ impl Store {
     /// Sets (or with None clears) a session's rating.
     pub fn rate(&self, id: &str, rating: Option<Rating>) -> Result<()> {
         let session = self.load(id)?;
-        let _guard = self.ratings_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = self.files_lock.lock().unwrap_or_else(|e| e.into_inner());
         let mut all = self.ratings();
         match rating {
             Some(rating) => {
@@ -192,6 +202,30 @@ impl Store {
         std::fs::write(&tmp, serde_json::to_vec_pretty(&all)?)?;
         std::fs::rename(&tmp, &path)?;
         Ok(())
+    }
+
+    /// Every card given a thumbs down.
+    pub fn bad_cards(&self) -> std::collections::BTreeSet<String> {
+        std::fs::read(self.dir.join(BAD_CARDS_FILE))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
+    /// Gives a card a thumbs down (or takes it back); returns every bad card.
+    pub fn mark_card(&self, card: &str, bad: bool) -> Result<std::collections::BTreeSet<String>> {
+        let _guard = self.files_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut all = self.bad_cards();
+        if bad {
+            all.insert(card.to_string());
+        } else {
+            all.remove(card);
+        }
+        let path = self.dir.join(BAD_CARDS_FILE);
+        let tmp = path.with_extension("json.tmp");
+        std::fs::write(&tmp, serde_json::to_vec_pretty(&all)?)?;
+        std::fs::rename(&tmp, &path)?;
+        Ok(all)
     }
 
     /// Hearts and skulls per game id.
@@ -276,6 +310,18 @@ mod tests {
         assert_eq!(store.load(&s.id).unwrap().transcript[0].text, "Hello");
         assert_eq!(store.list().unwrap().len(), 1);
         assert!(store.path("../../etc/passwd").starts_with(&dir));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn bad_cards_are_kept_and_can_be_taken_back() {
+        let dir = std::env::temp_dir().join(format!("improv-coach-cards-{}", std::process::id()));
+        let store = Store::new(dir.clone()).unwrap();
+        store.mark_card("a petting patch", true).unwrap();
+        store.mark_card("a bakery", true).unwrap();
+        let left = store.mark_card("a bakery", false).unwrap();
+        assert_eq!(left.into_iter().collect::<Vec<_>>(), ["a petting patch"]);
+        assert!(store.bad_cards().contains("a petting patch"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 

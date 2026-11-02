@@ -79,6 +79,10 @@ pub struct Move {
     /// must fit several things in one line, e.g. Three-Line Scene).
     #[serde(default = "yes")]
     pub one_idea: bool,
+    /// Whether the partner answers the player's last line (the note quotes it). False for drills
+    /// of separate one-line scenes, where the partner just opens the next one.
+    #[serde(default = "yes")]
+    pub answers_user: bool,
 }
 
 fn yes() -> bool {
@@ -139,11 +143,18 @@ pub struct Skill {
     pub target: SkillArea,
     #[serde(default)]
     pub mode: DrillMode,
-    /// Difficulty, 1 (easiest) to 4.
+    /// Difficulty, 1 (easiest) to 5.
     #[serde(default = "level_one")]
     pub level: u8,
     /// What the user practises, in one sentence; the coach scores against it.
     pub objective: String,
+    /// Drills with the same family are the levels of one drill, shown as one card on the Skillz
+    /// Drillz tab (e.g. "Where Are We?").
+    #[serde(default)]
+    pub family: Option<String>,
+    /// A short label for this level's button, e.g. "you start, secret card".
+    #[serde(default)]
+    pub step: Option<String>,
 }
 
 fn level_one() -> u8 {
@@ -165,7 +176,17 @@ pub struct Game {
     #[serde(default)]
     pub id: String,
     pub name: String,
+    /// One short line for the game's card (about 30 characters); `description` is the full one.
+    #[serde(default)]
+    pub summary: String,
     pub description: String,
+    /// Where the game comes from, when it is someone else's; shown on its card.
+    #[serde(default)]
+    pub source: Option<String>,
+    /// URL of the game's card image, set at startup when `static/images/games/<id>.webp` exists
+    /// (scripts/game_images.py makes them); not written in the game file.
+    #[serde(skip_deserializing)]
+    pub image: Option<String>,
     /// How to play, shown to the player before the scene.
     pub how_to_play: String,
     pub minutes: u32,
@@ -206,6 +227,9 @@ pub struct Game {
     /// The scene ends when the player says the suggestion's last line (First Line, Last Line).
     #[serde(default)]
     pub end_on_last_line: bool,
+    /// The scene ends when a player line ends with this phrase (Yes/No Story: "The end").
+    #[serde(default)]
+    pub end_phrase: Option<String>,
     /// Picked by code for {clue}, in turn from a random start, so none repeats until all are used.
     #[serde(default)]
     pub clues: Vec<String>,
@@ -217,9 +241,30 @@ pub struct Game {
     pub end_of_turn_ms: Option<u64>,
     #[serde(default)]
     pub drill: Drill,
+    /// Ingredient categories (data/scene-ingredients.json) the suggestion is built from, one
+    /// random pick each; none: a random topic.
+    #[serde(default)]
+    pub ingredients: Vec<String>,
+    /// Secret card drills: an ingredient category (data/scene-ingredients.json). Before each of
+    /// the player's lines the screen shows them a random one to get across without naming it;
+    /// the partner never sees it.
+    #[serde(default)]
+    pub card: Option<String>,
     /// Skillz Drillz metadata; None for an ordinary game.
     #[serde(default)]
     pub skill: Option<Skill>,
+}
+
+/// What a card of an ingredient category is called, for the player and the coach.
+pub fn card_word(category: &str) -> &'static str {
+    match category {
+        "location" => "place",
+        "relationship" => "relationship",
+        "activity" => "activity",
+        "feeling" => "feeling",
+        "problem" => "problem",
+        _ => "topic",
+    }
 }
 
 fn default_cue_label() -> String {
@@ -252,9 +297,20 @@ impl Game {
                 starts_with: None,
                 lines: None,
                 one_idea: true,
+                answers_user: true,
             },
             n => active[(line.max(1) - 1) % n].clone(),
         }
+    }
+
+    /// No suggestion is announced or shown: in quick-challenge drills it is the partner's own
+    /// first line, and in secret card drills the cards take its place.
+    pub fn suggestion_is_opener(&self) -> bool {
+        self.card.is_some()
+            || self
+                .skill
+                .as_ref()
+                .is_some_and(|s| s.mode == DrillMode::PromptResponse)
     }
 
     /// Whether any line in this game is checked against the alphabet.
@@ -290,6 +346,24 @@ pub fn last_line(suggestion: &str) -> Option<String> {
     let close = quoted.find(['"', '\u{201d}'])?;
     let line = quoted[..close].trim();
     (!line.is_empty()).then(|| line.to_string())
+}
+
+/// Whether `spoken` (speech recognition of the player's line) ends with `phrase`, ignoring case
+/// and punctuation: "...and they lived happily. The end!" ends with "the end".
+pub fn ends_with_phrase(spoken: &str, phrase: &str) -> bool {
+    let words = |s: &str| -> Vec<String> {
+        s.split_whitespace()
+            .map(|w| {
+                w.chars()
+                    .filter(|c| c.is_alphanumeric())
+                    .collect::<String>()
+                    .to_lowercase()
+            })
+            .filter(|w| !w.is_empty())
+            .collect()
+    };
+    let (have, want) = (words(spoken), words(phrase));
+    !want.is_empty() && have.ends_with(&want)
 }
 
 /// Whether `spoken` (speech recognition of the player's line) contains `target`: at least 80% of
@@ -385,15 +459,28 @@ fn validate(game: &Game, characters: &[Character]) -> Result<()> {
         bail!("a move uses {{clue}}, so the game needs clues");
     }
     if let Some(skill) = &game.skill {
-        if !(1..=4).contains(&skill.level) {
-            bail!("skill level must be 1 to 4");
+        if !(1..=5).contains(&skill.level) {
+            bail!("skill level must be 1 to 5");
         }
         if skill.objective.trim().is_empty() {
             bail!("skill needs an objective");
         }
         if skill.mode == DrillMode::PromptResponse && !game.partner_starts {
-            bail!("a prompt_response drill needs partner_starts = true (the partner gives the challenge)");
+            bail!(
+                "a prompt_response drill needs partner_starts = true (the partner gives the challenge)"
+            );
         }
+    }
+    if let Some(c) = game
+        .ingredients
+        .iter()
+        .chain(game.card.iter())
+        .find(|c| !crate::suggest::categories().any(|k| k == c.as_str()))
+    {
+        bail!(
+            "unknown ingredient category {c:?} (data/scene-ingredients.json has: {})",
+            crate::suggest::categories().collect::<Vec<_>>().join(", ")
+        );
     }
     if game.cue_restarts && game.cues.is_empty() {
         bail!("cue_restarts needs cues");
@@ -402,6 +489,13 @@ fn validate(game: &Game, characters: &[Character]) -> Result<()> {
         && let Some(s) = game.suggestions.iter().find(|s| last_line(s).is_none())
     {
         bail!("end_on_last_line, but no last line found in the suggestion {s:?}");
+    }
+    if game
+        .end_phrase
+        .as_deref()
+        .is_some_and(|p| !p.chars().any(char::is_alphanumeric))
+    {
+        bail!("end_phrase has no words");
     }
     for m in game.moves.iter().chain(&game.lean_moves) {
         if let Some([from, to]) = m.lines
@@ -616,6 +710,14 @@ pub(crate) mod tests {
         );
         assert!(!says_line("What about the goat?", goat));
         assert!(!says_line("I suppose", goat));
+    }
+
+    #[test]
+    fn the_end_phrase_counts_only_at_the_end_of_the_line() {
+        assert!(ends_with_phrase("And they all ate pie. The end!", "The end"));
+        assert!(ends_with_phrase("the end", "The end"));
+        assert!(!ends_with_phrase("In the end she sang.", "The end"));
+        assert!(!ends_with_phrase("She went to the weekend.", "The end"));
     }
 
     #[test]

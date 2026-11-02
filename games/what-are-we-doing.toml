@@ -1,26 +1,42 @@
-name = "What Are We Doing?"
-description = "Your partner opens a scene with a line that gives nothing away. Your reply makes clear what you are doing. Three quick openers in a row."
-how_to_play = "Your partner says an opening line. Reply in character so it is clear what the two of you are doing, through what you say about it rather than announcing it. Your partner plays along, then opens a new scene. Three openers in all."
-minutes = 2
+name = "What Are We Doing? Partner Starts"
+summary = "Reply with what you're doing"
+description = "Your partner says an opening line that gives nothing away; your reply makes clear what you are doing. Then a new, unrelated opener. Five in a row."
+how_to_play = "Your partner says an opening line. Reply in character so it is clear what the two of you are doing, through what you say about it rather than announcing it. Your partner does not answer: it says \"New scene\" and gives the next opener. Five in all; at the end the coach tells you how clear each one was."
+minutes = 4
 character = "bert"
 partner_starts = true
-# three rounds: opener, the user's reply, the partner playing along (then the next opener)
-max_lines = 7
+# five separate one-line scenes: the partner's opener, the user's reply; ends on the fifth reply
+max_lines = 10
 suggestions = [
   "Right, pass me that.",
   "Are you nearly done?",
   "Not like that.",
   "How long is this going to take?",
   "Careful, careful.",
+  "Hold this end.",
+  "A bit to the left.",
+  "Is that enough?",
+  "Wait, start again.",
+  "Okay, your turn.",
+  "Keep going, you've nearly got it.",
+  "Slowly now.",
+  "Have we done this bit already?",
+  "Where does this go?",
+  "Don't let go yet.",
 ]
-goal = "A quick drill, not a long scene. You open a short scene with a line that does not reveal what you are doing; the user's reply makes it clear; you play along with whatever they made it, then open a new, unrelated scene. Three openers in all. Never decide what you are doing yourself."
+# the suggestion is built from one random pick from each (data/scene-ingredients.json);
+# never the one this drill practises
+ingredients = ["relationship", "location"]
+goal = "A quick drill of separate one-line scenes, not a conversation. You say an opening line that does not reveal what you are doing; the user replies to make it clear; you do not answer their reply but say \"New scene\" and give the next, unrelated opening line. Five openers in all. Never decide what you are doing yourself."
 coach_focus = "Activity: making clear what you are doing in one line, through what you say about it, not by announcing it."
 
 [skill]
 target = "initiation"
 mode = "prompt_response"
-level = 1
+level = 2
 objective = "In each reply, make clear what the two of you are doing through what you say about it, not by announcing it."
+family = "What Are We Doing?"
+step = "partner starts"
 
 # No examples in the moves: Gemma copies them.
 [[move]]
@@ -28,10 +44,7 @@ lines = [1, 1]
 say = "Say the opening line from the suggestion, in character, and nothing more."
 
 [[move]]
-lines = [2, 3]
-say = "Play along with what you are doing as the user made it, in a few words. Then say \"New scene\" and give a new opening line about something else that does not reveal what you are doing."
+lines = [2, 999]
+say = "Do not answer the user's line: that scene is over. Say \"New scene\", then a new opening line, in character, about something else that does not reveal what you are doing."
+answers_user = false
 one_idea = false
-
-[[move]]
-lines = [4, 999]
-say = "Play along with what you are doing as the user made it, in a few words, and stop there."

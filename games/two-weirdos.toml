@@ -1,0 +1,38 @@
+name = "Two Weirdos"
+summary = "Share an odd opinion, push it"
+description = "You and your partner share an unusual opinion, two friends against the world. Agree with each other and push the idea further every line. Trains building on each other and escalating together."
+source = "Chris Mead"
+how_to_play = "Your partner tells you the unusual opinion you both hold. You're on the same side: agree with what your partner says, then take it one step further. Feed off each other until the idea is huge."
+minutes = 3
+character = "tom"
+partner_starts = true
+max_lines = 14
+suggestions = [
+  "we think clouds should be banned",
+  "we believe Tuesdays are bad luck",
+  "we think all dogs should wear hats",
+  "we believe soup is a dessert",
+  "we think the moon is too bright",
+]
+goal = "You and the user are two friends who share the unusual opinion in the suggestion and feel the rest of the world does not understand. You agree with everything the user says about it and build on it together."
+coach_focus = "Building and escalation as a pair: agreeing with your partner's idea and taking it one clear step further, so the shared idea grows instead of the two of you making separate points."
+
+[skill]
+target = "building"
+mode = "scene"
+level = 2
+objective = "Agree with your partner's last idea and take it one clear step further each line, so the shared opinion escalates together."
+family = "Weirdos"
+step = "two weirdos: you're on the same side"
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+lines = [1, 1]
+say = "Say, with passion, the unusual opinion from the suggestion that you and the user share, and one reason you both believe it."
+check = "statement"
+one_idea = false
+
+[[move]]
+lines = [2, 999]
+say = "The user just said: \"{added}\". Agree with it completely, then take that exact idea one step further."
+check = "statement"

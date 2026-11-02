@@ -1,0 +1,40 @@
+name = "Superhero, Superhero"
+summary = "Every fix makes it worse"
+description = "You are the superhero, your partner is the sidekick. Every fix you make causes a new, bigger disaster. Trains escalation: making things worse, not solving them."
+source = "Chris Mead"
+how_to_play = "Your partner, the sidekick, tells you about a terrible disaster. Start every line with \"I know exactly what to do\" and say how you fix it. Your partner tells you how your fix has gone wrong and made a new problem; fix that one too. Let each fix make things bigger and sillier."
+minutes = 3
+character = "tom"
+partner_starts = true
+max_lines = 14
+suggestions = [
+  "a flood at the village library",
+  "the moon has come loose",
+  "a runaway wedding cake",
+  "the world's last bee is on strike",
+  "a power cut at the zoo",
+]
+ingredients = ["location", "problem"]
+goal = "You are the superhero's loyal, panicky sidekick and the user is the superhero. You bring news of a terrible disaster, and every fix the superhero tries causes a new, bigger disaster that follows from it."
+coach_focus = "Escalation: each fix should be committed and specific, and each new problem should grow out of the last one, so the disaster builds instead of resetting."
+
+[[move]]
+lines = [1, 1]
+say = "Tell the user there has been a terrible disaster, from the suggestion, in one sentence."
+starts_with = "Superhero, Superhero"
+check = "statement"
+one_idea = false
+
+[[move]]
+lines = [2, 999]
+say = "The user's fix was: \"{added}\". Tell them how that exact fix has gone wrong and caused a new, bigger disaster that follows directly from it."
+starts_with = "But Superhero, Superhero"
+check = "statement"
+one_idea = false
+
+[player]
+starts_with = "I know exactly what to do"
+on_break = "The user's last line did not start with \"I know exactly what to do\", which breaks the game. In character, remind them that a superhero always knows exactly what to do, then tell them the disaster is getting worse."
+
+[drill]
+breaks = ["Oh no, what should we do?", "Maybe we should just call the police."]

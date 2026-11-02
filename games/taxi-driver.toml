@@ -1,0 +1,28 @@
+name = "Taxi Driver"
+summary = "A strange driver, no way out"
+description = "Your partner is a big, strange taxi driver, such as a vampire, an alien or an ancient being; you are a passenger playing close to yourself. Nobody gets out of the taxi. Trains staying grounded and reacting truthfully to a big character."
+source = "Chris Mead"
+how_to_play = "You get into a taxi. Your partner is the driver, a big character from the suggestion. Play close to yourself: react honestly to who they are, answer their questions, tell them where you're going and why. You can't get out of the taxi."
+minutes = 3
+character = "julian"
+partner_starts = true
+suggestions = [
+  "a vampire on the night shift",
+  "an alien learning to drive",
+  "a retired pirate captain",
+  "a very nervous ghost",
+  "an ancient Roman emperor",
+]
+goal = "You are the taxi driver, the big character in the suggestion, and the user is your passenger, playing close to themselves. You stay fully in your character's strange view of the world, and you are both in the taxi for the whole ride."
+coach_focus = "Grounded reactions: staying close to yourself, reacting truthfully to a big character, and giving the driver real things to play off (where you're going and why), rather than matching their energy or trying to top them."
+
+[[move]]
+lines = [1, 1]
+say = "Greet the passenger as they get into your taxi, in your character from the suggestion, and ask where they are going."
+check = "spoken"
+one_idea = false
+
+[[move]]
+lines = [2, 999]
+say = "The user just said: \"{added}\". React to it through your character's strange view of the world, with one detail about who you are."
+check = "spoken"

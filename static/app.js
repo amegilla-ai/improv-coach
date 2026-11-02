@@ -23,7 +23,6 @@ document.querySelectorAll('.tab').forEach((b) =>
     document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== `view-${b.dataset.view}`));
     if (b.dataset.view === 'history') loadHistory();
     if (b.dataset.view === 'characters') loadCharacters();
-    if (b.dataset.view === 'skillz') loadSkillz();
   }),
 );
 
@@ -39,15 +38,21 @@ async function loadGames() {
   } catch {}
   $('games').innerHTML = games
     .map((g, i) => [g, i])
-    .filter(([g]) => !(g.skill && g.skill.mode === 'prompt_response')) // those are on Skillz Drillz only
-    .map(
-      ([g, i]) => `<button class="game" data-i="${i}">
-        <h3>${esc(g.name)}</h3><p>${esc(g.description)}</p>
-        <div class="tags"><span>${g.minutes} min</span><span>with ${esc(charName(g.character))}</span>
-        ${g.partner_starts ? '<span>partner starts</span>' : ''}${tallyTag(tally[g.id])}</div></button>`,
-    )
+    // drills are in Skillz Drillz, above
+    .filter(([g]) => !g.skill)
+    .map(([g, i]) => `<button class="game" data-i="${i}">${cardBody(g, { tally: tally[g.id] })}</button>`)
     .join('');
   document.querySelectorAll('#games .game').forEach((b) => b.addEventListener('click', () => pickGame(games[+b.dataset.i])));
+  loadSkillz();
+}
+
+// Image, name, one-line summary and tags: the same on game and drill cards. A drill card passes its
+// family's name, image and skill label.
+function cardBody(g, { tally = null, name = g.name, image = g.image, kicker = '' } = {}) {
+  return `${image ? `<img class="card-img" src="${esc(image)}" alt="" loading="lazy">` : ''}${kicker}
+    <h3>${esc(name)}</h3><p title="${esc(g.description)}">${esc(g.summary || g.description)}</p>
+    <div class="tags"><span>${g.minutes} min</span><span>with ${esc(charName(g.character))}</span>
+    ${g.partner_starts ? '<span>partner starts</span>' : ''}${sourceTag(g)}${tallyTag(tally)}</div>`;
 }
 
 function pickGame(g) {
@@ -56,7 +61,13 @@ function pickGame(g) {
   $('stage').hidden = false;
   $('game-name').textContent = g.name;
   $('game-how').textContent = g.how_to_play;
+  // a drill's levels share its image
+  const image = g.image || (drills.get(g.id)?.levels.map(([l]) => l.image).find(Boolean));
+  $('game-img').hidden = !image;
+  if (image) $('game-img').src = image;
+  renderLevels(g);
   $('suggestion').textContent = 'appears when the scene starts';
+  $('suggestion').parentElement.hidden = !!(g.card || (g.skill && g.skill.mode === 'prompt_response'));
   const def = $('pick-character').querySelector('option[value=""]');
   if (def) def.textContent = `Game default (${charName(g.character)})`;
   describePicks();
@@ -81,6 +92,11 @@ function tallyTag(t) {
   return `<span class="tally">${HEART} ${t.heart} ${SKULL} ${t.skull}</span>`;
 }
 
+// Credit for a game that comes from someone else (the game's `source`).
+function sourceTag(g) {
+  return g.source ? `<span class="chip" title="Game from ${esc(g.source)}">${esc(g.source)}</span>` : '';
+}
+
 // Heart (keep this game) or skull (cut it), one vote per scene; clicking the chosen one again takes it back.
 function renderRating(el, id, current) {
   el.hidden = false;
@@ -103,10 +119,57 @@ function renderRating(el, id, current) {
   );
 }
 
+// Secret cards given a thumbs down: never dealt again, and the list to prune the data from.
+const THUMBS_DOWN = '\u{1F44E}';
+let badCards = new Set();
+fetch('/api/cards/bad').then((r) => r.json()).then((all) => { badCards = new Set(all); }).catch(() => {});
+
+function cardItem(label, text, hidden = false) {
+  const bad = badCards.has(text);
+  const shown = hidden
+    ? `<span class="card-text hidden" title="Tap to show">tap to show</span>`
+    : `<span class="card-text">${esc(text)}</span>`;
+  return `<li class="card"><span class="who">${esc(label)}</span>${shown}<button class="card-bad${
+    bad ? ' chosen' : ''}" data-card="${esc(text)}" title="${bad ? 'Take back' : 'Bad card: never deal it again'}">${THUMBS_DOWN}</button></li>`;
+}
+
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('.card-text.hidden');
+  if (t) {
+    t.textContent = t.closest('li').querySelector('.card-bad').dataset.card;
+    t.classList.remove('hidden');
+    return;
+  }
+  const b = e.target.closest('.card-bad');
+  if (!b) return;
+  const card = b.dataset.card;
+  const r = await fetch('/api/cards/bad', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ card, bad: !badCards.has(card) }),
+  });
+  if (!r.ok) return;
+  badCards = new Set(await r.json());
+  const bad = badCards.has(card);
+  document.querySelectorAll('.card-bad').forEach((x) => {
+    if (x.dataset.card !== card) return;
+    x.classList.toggle('chosen', bad);
+    x.title = bad ? 'Take back' : 'Bad card: never deal it again';
+  });
+});
+
+// The scene as a file to paste into any AI chat for judging (friends use their own AI account).
+function downloadLink(id) {
+  return `<a href="/api/sessions/${encodeURIComponent(id)}/export" download>Download for judging</a>:
+    a file to paste into any AI chat (Claude, ChatGPT...) to have this scene judged there`;
+}
+
 function resetScene() {
+  $('download').hidden = true;
   $('rate').hidden = true;
   $('rate').innerHTML = '';
   $('transcript').innerHTML = '';
+  $('transcript').classList.remove('listening');
   $('report').hidden = true;
   $('report').innerHTML = '';
   $('error').hidden = true;
@@ -118,8 +181,18 @@ function resetScene() {
   $('end').hidden = true;
   try {
     $('barge').checked = localStorage.getItem('barge') === '1';
+    $('listen').checked = localStorage.getItem('listen') === '1';
   } catch {}
 }
+
+// Listen only: you play by ear. The lines stay hidden until the scene ends; secret cards are read
+// out, and their text stays hidden until tapped. Ticking it mid-scene hides or shows the lines.
+$('listen').addEventListener('change', () => {
+  if (scene) $('transcript').classList.toggle('listening', $('listen').checked);
+  try {
+    localStorage.setItem('listen', $('listen').checked ? '1' : '0');
+  } catch {}
+});
 
 $('barge').addEventListener('change', () => {
   try {
@@ -188,6 +261,8 @@ async function startScene() {
     $('start').hidden = true;
     $('end').hidden = false;
     $('status-row').hidden = false;
+    // listen only: the lines stay hidden until the scene ends
+    $('transcript').classList.toggle('listening', $('listen').checked);
     scene.timer = setInterval(tick, 500);
   };
   ws.onmessage = (e) => {
@@ -232,6 +307,7 @@ function stopAudio() {
   scene.stream.getTracks().forEach((t) => t.stop());
   scene.ctx.close();
   scene = null;
+  $('transcript').classList.remove('listening');
   $('end').hidden = true;
   $('end').disabled = false;
   $('start').hidden = false;
@@ -251,7 +327,9 @@ function setState(s) {
 function onServer(m) {
   switch (m.type) {
     case 'setup':
-      $('suggestion').textContent = m.suggestion;
+      // quick-challenge drills have no suggestion to show: it is the partner's first line
+      $('suggestion').parentElement.hidden = m.suggestion == null;
+      if (m.suggestion != null) $('suggestion').textContent = m.suggestion;
       break;
     case 'state':
       setState(m.state);
@@ -263,6 +341,12 @@ function onServer(m) {
       $('cue').hidden = false;
       $('cue').textContent = `${m.label}: ${m.text}`;
       break;
+    case 'card': {
+      // secret card drills: shown in the thread, before the partner's opener
+      $('transcript').insertAdjacentHTML('beforeend', cardItem(m.label, m.text, $('listen').checked));
+      $('transcript').lastElementChild.scrollIntoView({ block: 'nearest' });
+      break;
+    }
     case 'flush':
       scene && scene.playback.port.postMessage('flush');
       break;
@@ -286,6 +370,8 @@ function onServer(m) {
       if (scene) scene.ended = true;
       if (m.session_id) {
         renderRating($('rate'), m.session_id, null);
+        $('download').innerHTML = downloadLink(m.session_id);
+        $('download').hidden = false;
         requestCoaching(m.session_id);
       }
       break;
@@ -320,6 +406,12 @@ function showError(msg) {
 
 async function requestCoaching(id, target = $('report')) {
   target.hidden = false;
+  if ($('pick-coach').value === 'off') {
+    target.innerHTML = `<p class="hint">The coach is off, so nothing was sent to Claude. Use
+      <b>Download for judging</b> above, or pick a coach under Partner and coach and open this
+      scene in History.</p>`;
+    return;
+  }
   target.innerHTML = '<p class="lede">The coach is watching the tape...</p>';
   const model = $('pick-coach').value;
   const r = await fetch(`/api/sessions/${encodeURIComponent(id)}/coach?model=${encodeURIComponent(model)}`, {
@@ -436,8 +528,24 @@ function renderDrill(d) {
   return `<div class="drill-score"><h3>${esc(skill)}: ${d.score}/5</h3>
     <p><q>${esc(d.evidence)}</q></p>
     <p><strong>Missed:</strong> <q>${esc(d.missed.quote)}</q> ${esc(d.missed.note)}</p>
-    <p><strong>Next time:</strong> ${esc(d.recommendation)} <span class="hint">(${NEXT_LEVEL[d.next] || esc(d.next)})</span></p></div>`;
+    <p><strong>Next time:</strong> ${esc(d.recommendation)} <span class="hint">(${NEXT_LEVEL[d.next] || esc(d.next)})</span></p>
+    ${renderReps(d.reps)}</div>`;
 }
+
+// Secret card drills: one row per card - did it come across, and was it named outright.
+function renderReps(reps) {
+  if (!reps || !reps.length) return '';
+  const landed = { yes: 'came across', partly: 'partly', no: 'did not come across' };
+  const rows = reps.map((r) => `<tr><td>${esc(r.card)}</td><td><q>${esc(r.line)}</q></td>
+    <td class="verdict ${esc(r.landed)}">${landed[r.landed] || esc(r.landed)}</td>
+    <td>${r.named ? 'named it' : ''}</td></tr>`).join('');
+  const hits = reps.filter((r) => r.landed === 'yes' && !r.named).length;
+  return `<h4>Your cards: ${hits} of ${reps.length} came across without naming them</h4>
+    <table class="reps"><tbody>${rows}</tbody></table>`;
+}
+
+// Drills by game id: { levels: [[game, index]], last (the latest coached session), rows (its sessions) }.
+let drills = new Map();
 
 async function loadSkillz() {
   if (!games.length) await loadGames();
@@ -445,29 +553,60 @@ async function loadSkillz() {
   try {
     rows = await (await fetch('/api/sessions')).json();
   } catch {}
-  $('skills').innerHTML = SKILLS.map(([id, label, what]) => {
-    const drills = games.map((g, i) => [g, i]).filter(([g]) => g.skill && g.skill.target === id);
-    const cards = drills
-      .map(([g, i]) => {
-        const done = rows.filter((r) => r.game_id === g.id && r.drill).slice(0, 5);
-        const scores = done.length
-          ? `<span>recent: ${done.map((r) => `<a href="#" class="drill-result" data-id="${esc(r.id)}">${r.drill.score}</a>`).join(' ')}</span>`
-          : '<span>not played yet</span>';
-        return `<div class="game drill-card"><h3>${esc(g.name)}</h3><p>${esc(g.skill.objective)}</p>
-          <div class="tags"><span>level ${g.skill.level}</span><span>${g.skill.mode === 'prompt_response' ? 'quick challenge' : 'scene'}</span>${scores}</div>
-          <button class="primary drill-start" data-i="${i}">Start</button></div>`;
-      })
-      .join('');
-    return `<section class="skill"><h2>${esc(label)}</h2><p class="hint">${esc(what)}</p>
-      <div class="games">${cards || '<p class="hint">No drills yet.</p>'}</div></section>`;
-  }).join('');
-  document.querySelectorAll('.drill-start').forEach((b) =>
-    b.addEventListener('click', () => {
-      document.querySelector('.tab[data-view="play"]').click();
-      pickGame(games[+b.dataset.i]);
+  // one card per drill, in skill order; drills of one family are its levels, chosen on the drill's page
+  const families = new Map();
+  SKILLS.forEach(([id, label, what]) =>
+    games.forEach((g, i) => {
+      if (!g.skill || g.skill.target !== id) return;
+      const key = g.skill.family || g.name;
+      if (!families.has(key)) families.set(key, { label, what, levels: [] });
+      families.get(key).levels.push([g, i]);
     }),
   );
-  document.querySelectorAll('.drill-result').forEach((a) =>
+  drills = new Map();
+  $('skills').innerHTML = [...families].map(([name, { label, what, levels }]) => {
+    levels.sort(([a], [b]) => a.skill.level - b.skill.level);
+    const ids = levels.map(([g]) => g.id);
+    const drill = { levels, rows: rows.filter((r) => r.drill && ids.includes(r.game_id)) };
+    drill.last = drill.rows[0];
+    ids.forEach((id) => drills.set(id, drill));
+    // the coach's last advice picks the level the card opens
+    let at = 0;
+    if (drill.last) {
+      const step = { increase: 1, repeat: 0, decrease: -1 }[drill.last.drill.next] || 0;
+      at = Math.max(0, Math.min(levels.length - 1, ids.indexOf(drill.last.game_id) + step));
+    }
+    const [shown, pick] = levels[at];
+    const image = levels.map(([g]) => g.image).find(Boolean);
+    const kicker = `<span class="kicker" title="${esc(what)}">${esc(label)}</span>`;
+    return `<button class="game drill-card" data-i="${pick}">${cardBody(shown, { name, image, kicker })}</button>`;
+  }).join('');
+  document.querySelectorAll('.drill-card').forEach((c) => c.addEventListener('click', () => pickGame(games[+c.dataset.i])));
+}
+
+// On a drill's page: its levels, this level's recent scores and the coach's last advice.
+function renderLevels(g) {
+  const d = drills.get(g.id);
+  $('levels').hidden = !d;
+  if (!d) return;
+  const buttons = d.levels.map(([l, i]) =>
+    `<button class="level-btn${l.id === g.id ? ' primary' : ''}" data-i="${i}" title="${esc(l.skill.objective)}">
+      Level ${l.skill.level}${l.skill.step ? `: ${esc(l.skill.step)}` : ''}</button>`,
+  ).join('');
+  const done = d.rows.filter((r) => r.game_id === g.id).slice(0, 5);
+  const meta = [
+    done.length
+      ? `Recent scores: ${done.map((r) => `<a href="#" class="drill-result" data-id="${esc(r.id)}">${r.drill.score}</a>`).join(' ')}`
+      : 'Not played yet',
+    d.last ? `coach's last advice: ${NEXT_LEVEL[d.last.drill.next] || esc(d.last.drill.next)}` : '',
+  ].filter(Boolean).join(' &middot; ');
+  $('levels').innerHTML = `<div class="levels">${buttons}</div><p class="hint">${meta}</p>`;
+  $('levels').querySelectorAll('.level-btn').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (!scene) pickGame(games[+b.dataset.i]);
+    }),
+  );
+  $('levels').querySelectorAll('.drill-result').forEach((a) =>
     a.addEventListener('click', (e) => {
       e.preventDefault();
       document.querySelector('.tab[data-view="history"]').click();
@@ -500,9 +639,18 @@ async function showSession(id) {
   const s = await (await fetch(`/api/sessions/${encodeURIComponent(id)}`)).json();
   const d = $('session-detail');
   d.hidden = false;
-  const lines = s.transcript
-    .map((l) => `<li class="${l.speaker}${l.interrupted ? ' interrupted' : ''}"><span class="who">${
-      { player: 'You', partner: 'Partner', host: 'Host' }[l.speaker]}</span>${esc(l.text)}${brokeRule(l)}</li>`)
+  // secret cards: the first before everything, each next one after the player's line before it
+  const cards = s.cards || [];
+  const card = (k) => (k < cards.length ? cardItem('secret card', cards[k]) : '');
+  let said = 0;
+  const lines = card(0) + s.transcript
+    .map((l) => {
+      const li = `<li class="${l.speaker}${l.interrupted ? ' interrupted' : ''}"><span class="who">${
+        { player: 'You', partner: 'Partner', host: 'Host' }[l.speaker]}</span>${esc(l.text)}${brokeRule(l)}</li>`;
+      if (l.speaker !== 'player') return li;
+      said += 1;
+      return said < s.transcript.filter((x) => x.speaker === 'player').length ? li + card(said) : li;
+    })
     .join('');
   const lat = s.turns.map((t) => t.to_first_audio_ms).filter((x) => x != null);
   const avg = lat.length ? Math.round(lat.reduce((a, b) => a + b, 0) / lat.length) : null;
@@ -511,6 +659,7 @@ async function showSession(id) {
     ${partnerSummary(s.partner, s)}
     ${s.has_trace ? `<p class="hint"><a href="/api/sessions/${encodeURIComponent(s.id)}/trace" target="_blank">Full trace</a>: the prompt, each note, every reply the model wrote, and what the voice did</p>` : ''}
     <div id="detail-rate"></div>
+    <p class="hint">${downloadLink(s.id)}</p>
     <ol class="transcript">${lines}</ol><div class="report" id="detail-report"></div>`;
   renderRating($('detail-rate'), s.id, s.rating);
   if (s.coach) {
@@ -538,6 +687,8 @@ async function loadPartners() {
   partnerOptions = await (await fetch('/api/partners')).json();
   fillCharacterPicker();
   $('pick-coach').innerHTML = partnerOptions.coach_models.map((m) => opt(m.id, m.name)).join('');
+  // COACH_MODEL in .env (e.g. off, for friends' browsers); a browser's own saved pick wins
+  if (partnerOptions.default_coach) $('pick-coach').value = partnerOptions.default_coach;
   $('pick-brain').innerHTML = partnerOptions.brains.map((b) => opt(b.id, b.name)).join('');
   $('pick-brain').value = partnerOptions.default_brain;
   // only worth showing when there is a choice (Claude needs CLAUDE_PARTNER_API_KEY in .env)

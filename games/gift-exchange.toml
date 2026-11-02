@@ -1,4 +1,5 @@
 name = "Gift Exchange"
+summary = "Give and name imaginary gifts"
 description = "Hand over an imaginary gift without naming it. The receiver names what it is and reacts. The giver then builds on that."
 how_to_play = "Hand your partner an imaginary gift without saying what it is (describe giving it, e.g. \"Here, careful, it's heavy\"). Your partner names what it is and reacts; you build on that. Then your partner gives you a gift: you name it and react, and your partner builds on what you said it was. Then it's your turn to give again."
 minutes = 3

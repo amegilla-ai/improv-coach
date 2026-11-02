@@ -30,7 +30,14 @@ for why the latency-related settings are what they are; re-measure before changi
   user's own in `~/AI/AppData/improv-coach/characters/` (made on the Characters page). Voice ids:
   built-ins `EN_<M|F>_<Name>`, user characters `EN_C_<Name>` (the EN_ prefix sets English).
 - Skillz Drillz (drills that train one skill) are game files with a `[skill]` table; the user's
-  spec and build order are in `drillz-plan.md`. Games and drills are played with local Gemma: do
+  spec and build order are in `drillz-plan.md`. They are the top section of the Play page.
+- Games adapted from Chris Mead's exercise list carry `source = "Chris Mead"`. No game has the
+  partner block or play badly on purpose (the user's choice). Every game has a one-line `summary`
+  for its card.
+- Card images: prompts in `docs/game-image-prompts.md` (a different mythical creature and colour
+  pop per game, rendered at 1152 x 864 in ComfyUI, `~/Infrastructure/docker/comfyui`);
+  `scripts/game_images.py` turns renders into `static/images/games/<id>.webp`.
+- The user runs `drill` themselves: after a game change, give them the command. Games and drills are played with local Gemma: do
   not offer Claude brains as the fix for a game problem.
 - The judge (`src/judge.rs`) reviews the partner for a set number of scenes (`JUDGE_SCENES`) to
   collect ideas; changes go judge -> `drill --judge` A/B -> user approves.

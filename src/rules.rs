@@ -74,11 +74,9 @@ pub fn note(game: &Game, mv: &Move, ctx: &TurnContext) -> String {
         parts.push(call.trim().to_string());
     }
     let one_word = mv.check == Some(Check::OneWord);
-    if let Some(line) = ctx
-        .player_line
-        .as_deref()
-        .filter(|l| !one_word && !mv.say.contains("{added}") && !l.trim().is_empty())
-    {
+    if let Some(line) = ctx.player_line.as_deref().filter(|l| {
+        mv.answers_user && !one_word && !mv.say.contains("{added}") && !l.trim().is_empty()
+    }) {
         parts.push(format!(
             "The user just said: \"{}\". {}",
             quote(line),
@@ -802,6 +800,15 @@ mod tests {
         };
         let n = note(&idea, &idea.move_for(2), &ctx);
         assert!(n.contains(ACKNOWLEDGE) && !n.contains(ANSWER_FIRST), "{n}");
+        // separate one-line scenes: the partner does not answer, it opens the next one
+        let quick = game("where-are-we");
+        let n = note(&quick, &quick.move_for(2), &ctx);
+        assert!(!n.contains("just said") && !n.contains(ACKNOWLEDGE), "{n}");
+        assert!(n.contains("New scene"), "{n}");
+        // secret card drills: you start, and the partner answers inside your scene
+        let card = game("where-card");
+        let n = note(&card, &card.move_for(1), &ctx);
+        assert!(n.contains("just said") && n.contains(ANSWER_FIRST), "{n}");
         let long = "word ".repeat(40);
         assert!(
             quote(&long).ends_with("word...")

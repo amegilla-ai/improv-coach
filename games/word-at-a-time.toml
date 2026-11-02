@@ -1,4 +1,5 @@
 name = "Word at a Time Story"
+summary = "A story told one word each"
 description = "Build a story one word each, taking turns. Don't plan ahead. Follow where it goes."
 how_to_play = "You say the first word of the story, then you and your partner take turns adding exactly one word each. Don't plan ahead: say the next word that comes, and follow where it goes."
 minutes = 2

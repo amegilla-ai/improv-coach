@@ -1,0 +1,37 @@
+name = "Object History"
+summary = "Add one detail to an object"
+description = "You and your partner take turns adding one detail to an imaginary object: how it looks, feels, smells, or a piece of its history. Trains specific, sensory detail that builds on what is there."
+source = "Chris Mead"
+how_to_play = "Your partner names an object and gives one detail about it. Add one new detail that follows from what has been said: what it looks, feels, sounds or smells like, or something from its history. Take turns. Ask yourself: if this is true, what else is true?"
+minutes = 3
+character = "bert"
+partner_starts = true
+max_lines = 14
+suggestions = [
+  "an old wooden jewellery box",
+  "a dented brass trumpet",
+  "a child's red wellington boot",
+  "a chipped teapot",
+  "a ship in a bottle",
+]
+goal = "A detail-building drill, not a scene. You and the user take turns adding one detail to the same imaginary object, from the suggestion, so its look, feel and history build up. Every detail follows from what has already been said."
+coach_focus = "Specificity: concrete, sensory details that follow from the ones before (if this is true, what else is true?), building one coherent object rather than a list."
+
+[skill]
+target = "specificity"
+mode = "scene"
+level = 1
+objective = "Add one specific detail at a time, using the senses or the object's history, each one following from what has already been said."
+family = "Paint the Picture"
+step = "an object"
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+lines = [1, 1]
+say = "Name the object from the suggestion as if you are holding it, with one physical detail about it."
+check = "statement"
+
+[[move]]
+lines = [2, 999]
+say = "The user just added: \"{added}\". Add one new detail about the same object that follows from it: how it looks, feels, sounds or smells, or a piece of its history."
+check = "statement"

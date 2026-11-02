@@ -18,9 +18,10 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 use crate::games::{self, Game, TtsEngine};
-use crate::llm::{self, Brain, Message};
+use crate::llm::{Brain, Message};
 use crate::rules::{self, LineRule, TurnContext};
 use crate::store::{Line, Session, Speaker, Store, TurnMetrics};
+use crate::suggest;
 use crate::text::{SentenceChunker, split_direction, strip_brackets};
 use crate::trace::Trace;
 use crate::{stt, tts};
@@ -295,6 +296,10 @@ fn announcement(game: &Game, suggestion: &str) -> String {
     } else {
         "You start."
     };
+    if game.suggestion_is_opener() {
+        // the partner says it as its first line: announcing it too would say it twice
+        return format!("{}. {who} Lights up!", game.name);
+    }
     format!(
         "{}. Your suggestion is: {suggestion}. {who} Lights up!",
         game.name
@@ -384,10 +389,15 @@ async fn turn_inner(
 
     if let Some(pcm) = pcm {
         let t = Instant::now();
-        let text = stt::transcribe(&svc.http, &svc.stt_url, &pcm).await?;
+        let heard = stt::transcribe(&svc.http, &svc.stt_url, &pcm).await?;
         m.stt_ms = ms(t.elapsed());
+        let text = heard.text;
         if text.is_empty() {
-            trace.event("no_speech", json!({"turn": id, "stt_ms": m.stt_ms}));
+            trace.event(
+                "no_speech",
+                json!({"turn": id, "stt_ms": m.stt_ms, "phantom": heard.phantom,
+                       "voiced_secs": heard.voiced_secs}),
+            );
             let _ = ev.send(TurnEvent::NoSpeech(id)).await;
             return Ok(());
         }
@@ -403,6 +413,7 @@ async fn turn_inner(
         trace.event(
             "player",
             json!({"turn": id, "text": text, "stt_ms": m.stt_ms,
+                   "voiced_secs": heard.voiced_secs,
                    "continues_line": line_so_far.is_some(), "broke_rule": broke}),
         );
         let _ = ev.send(TurnEvent::UserLine(id, text.clone(), broke)).await;
@@ -846,6 +857,9 @@ struct Scene {
     /// Everything the mic sent, kept only when DEBUG_MIC_DIR is set (troubleshooting).
     mic_record: Option<Vec<i16>>,
     barged_this_utterance: bool,
+    /// The turn id of a host reading (opening announcement, a card): speech during it is a new
+    /// line, never the player continuing their last one.
+    host_turn: Option<u64>,
     turn: Option<JoinHandle<()>>,
     turn_id: u64,
     /// Audio of the running turn until its transcript arrives (re-used if the turn is aborted).
@@ -872,118 +886,6 @@ struct Scene {
     /// Set when the game's line limit is reached: end now, or once the last reply has played.
     end_requested: bool,
     end_after_playback: bool,
-}
-
-/// How many recent sessions' suggestions a new one must not repeat.
-const RECENT_SUGGESTIONS: usize = 15;
-
-/// Areas of life to set a fresh suggestion in; one is picked at random each scene, because left
-/// to itself the model keeps returning to the same few themes (bakeries, croissants...).
-const SUGGESTION_AREAS: &[&str] = &[
-    "the workplace",
-    "a family occasion",
-    "sport",
-    "travel",
-    "history",
-    "school",
-    "the natural world",
-    "technology",
-    "a hobby",
-    "medicine",
-    "the law",
-    "the sea",
-    "outer space",
-    "a shop",
-    "public transport",
-    "a wedding",
-    "the theatre",
-    "a farm",
-    "the army",
-    "a hotel",
-    "a museum",
-    "music",
-    "a hospital",
-    "a holiday",
-    "science",
-    "the weather",
-    "a garden",
-    "a newspaper",
-    "a gym",
-    "a funeral",
-    "politics",
-    "a library",
-    "a zoo",
-    "a factory",
-    "fashion",
-    "the police",
-    "a camping trip",
-    "a game show",
-];
-
-/// Invents a new audience suggestion with the local LLM, in the form of the game's examples, set
-/// in a random area of life and unlike recent ones. None (use the examples) if the LLM is slow.
-async fn fresh_suggestion(
-    svc: &Services,
-    game: &Game,
-    recent: &[String],
-    seed: usize,
-) -> Option<String> {
-    let area = SUGGESTION_AREAS[seed % SUGGESTION_AREAS.len()];
-    let mut ask = format!(
-        "Game: {} - {}\n\nExamples of suggestions for this game (copy their form and length, NOT \
-         their topics):\n",
-        game.name, game.description
-    );
-    for ex in &game.suggestions {
-        ask.push_str(&format!("- {ex}\n"));
-    }
-    if !recent.is_empty() {
-        ask.push_str("\nRecently used, so do not reuse or resemble these:\n");
-        for r in recent {
-            ask.push_str(&format!("- {r}\n"));
-        }
-    }
-    ask.push_str(&format!(
-        "\nInvent one fresh, specific, playful suggestion set in or around: {area}. Reply with \
-         the suggestion only: no quotes, no preamble."
-    ));
-    let messages = [
-        Message::system("You invent audience suggestions for short-form improv games."),
-        Message::user(ask),
-    ];
-    let reply = tokio::time::timeout(
-        Duration::from_secs(4),
-        llm::complete(&svc.http, &svc.llm_url, &svc.llm_model, &messages, 80, 1.0),
-    )
-    .await;
-    let text = match reply {
-        Ok(Ok(t)) => t,
-        Ok(Err(e)) => {
-            tracing::warn!("could not invent a suggestion: {e:#}");
-            return None;
-        }
-        Err(_) => {
-            tracing::warn!("inventing a suggestion took too long; using a stock one");
-            return None;
-        }
-    };
-    clean_suggestion(&text)
-}
-
-/// First line of the reply, without list markers or quotes wrapped around the whole of it
-/// (quotes inside, as in a "First line: ... Last line: ..." suggestion, are kept).
-fn clean_suggestion(reply: &str) -> Option<String> {
-    let mut s = reply
-        .lines()
-        .next()
-        .unwrap_or("")
-        .trim()
-        .trim_start_matches(['*', '-', ' ']);
-    if s.len() >= 2 && s.starts_with('"') && s.ends_with('"') && s.matches('"').count() == 2 {
-        s = &s[1..s.len() - 1];
-    }
-    let s = s.trim();
-    (!s.is_empty() && s.len() <= 200).then(|| s.to_string())
 }
 
 pub async fn run(
@@ -1015,18 +917,32 @@ pub async fn run(
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .subsec_nanos();
-    let recent: Vec<String> = deps
-        .store
-        .list()
-        .unwrap_or_default()
-        .into_iter()
-        .take(RECENT_SUGGESTIONS)
-        .map(|s| s.suggestion)
+    let past = deps.store.list().unwrap_or_default();
+    let recent: Vec<String> = past
+        .iter()
+        // a drill only avoids its own recent suggestions: other games' elaborate ones pull it away
+        // from plain ones
+        .filter(|s| game.skill.is_none() || s.game_id == game.id)
+        .take(suggest::RECENT)
+        .map(|s| s.suggestion.clone())
         .collect();
-    let suggestion = match fresh_suggestion(&deps.services, &game, &recent, nanos as usize).await {
-        Some(s) => s,
-        None => game.suggestions[nanos as usize % game.suggestions.len()].clone(),
+    // secret card drills: no card from this drill's last few sessions comes up again, and no card
+    // the player gave a thumbs down
+    let recent_cards: Vec<String> = past
+        .iter()
+        .filter(|s| s.game_id == game.id)
+        .take(suggest::RECENT_CARD_SESSIONS)
+        .flat_map(|s| s.cards.iter().cloned())
+        .chain(deps.store.bad_cards())
+        .collect();
+    // secret card drills: the cards are the suggestions, so do not wait for an invented one
+    let (invented, picks) = if game.card.is_some() {
+        (None, Vec::new())
+    } else {
+        suggest::fresh(&deps.services, &game, &recent, nanos as u64).await
     };
+    let invented_ok = invented.is_some();
+    let suggestion = invented.unwrap_or_else(|| suggest::stock(&game, &recent, nanos as u64));
     tracing::info!(
         "scene start: {} (barge-in {barge_in}), suggestion: {suggestion}",
         game.id
@@ -1041,11 +957,24 @@ pub async fn run(
     // record the character actually played, even when it was the game's default
     session.brain = Some(deps.brain_id.clone());
     session.skill = game.skill.clone();
+    if let Some(cat) = &game.card {
+        // one card per player line; a scene without max_lines gets plenty
+        let n = game.max_lines.map_or(20, |m| m / 2 + 1);
+        session.cards = suggest::deal(cat, n, suggest::random_seed(), &recent_cards);
+    }
     session.partner = games::PartnerChoice {
         character: Some(character.id.clone()),
     };
     let t0 = Instant::now();
     let trace = Trace::open(&deps.store.trace_path(&session.id), t0);
+    trace.event(
+        "suggestion",
+        json!({
+            "suggestion": suggestion,
+            "invented": invented_ok,
+            "ingredients": picks.iter().map(|(c, v)| json!({c: v})).collect::<Vec<_>>(),
+        }),
+    );
     let (ev_tx, ev_rx) = mpsc::channel(256);
     let mut scene = Scene {
         system: games::partner_system_prompt(&game, &suggestion, &character),
@@ -1065,6 +994,7 @@ pub async fn run(
         mic_peak: 0,
         mic_record: std::env::var_os("DEBUG_MIC_DIR").map(|_| Vec::new()),
         barged_this_utterance: false,
+        host_turn: None,
         turn: None,
         turn_id: 0,
         pending_pcm: None,
@@ -1098,14 +1028,22 @@ pub async fn run(
             "system_prompt": scene.system,
         }),
     );
-    scene.send(json!({"type": "setup", "suggestion": suggestion, "game": {
+    let shown = (!game.suggestion_is_opener()).then_some(&suggestion);
+    scene.send(json!({"type": "setup", "suggestion": shown, "game": {
         "id": game.id, "name": game.name, "how_to_play": game.how_to_play,
         "minutes": game.minutes, "partner_starts": game.partner_starts}}));
+    // the first card is on screen before anything is said, and read out after the game's name
+    let first_card = scene.show_player_card();
+    let opening = match first_card {
+        Some(card) => format!("{}. You start. {card}", game.name),
+        None => announcement(&game, &suggestion),
+    };
     scene.turn_id += 1;
+    scene.host_turn = Some(scene.turn_id);
     scene.turn = Some(tokio::spawn(announce(
         scene.deps.services.clone(),
         scene.turn_id,
-        announcement(&game, &suggestion),
+        opening,
         out.clone(),
         scene.ev_tx.clone(),
     )));
@@ -1234,6 +1172,7 @@ impl Scene {
                 && self.endpointer.speech_ms() >= self.deps.vad.min_utterance_ms
                 && self.endpointer.peak() >= self.deps.vad.min_peak
                 && self.turn_running()
+                && self.host_turn != Some(self.turn_id)
                 && !self.client_playing
             {
                 // Still talking and the partner has not made a sound yet: not an interruption,
@@ -1443,6 +1382,10 @@ impl Scene {
                 self.save_progress();
                 if self.line_limit_reached() || self.said_last_line(i) {
                     self.end_on_player_line();
+                } else if self.game.partner_starts {
+                    // the next card, before the partner's reply opens the next round (not read
+                    // out: the partner's reply is about to be spoken)
+                    let _ = self.show_player_card();
                 }
             }
             TurnEvent::NoSpeech(id) => {
@@ -1487,6 +1430,13 @@ impl Scene {
                     .event("partner_done", json!({"turn": id, "metrics": metrics}));
                 self.audible_line = self.partner_line.take();
                 self.show_player_letter();
+                if !self.game.partner_starts && !self.line_limit_reached() {
+                    // you start each scene: the next card once the partner has answered, read out
+                    // after the partner's line has played
+                    if let Some(spoken) = self.show_player_card() {
+                        self.read_card(spoken);
+                    }
+                }
                 self.send(json!({"type": "metrics", "metrics": metrics}));
                 self.session.turns.push(metrics);
                 self.save_progress();
@@ -1576,6 +1526,40 @@ impl Scene {
         }
     }
 
+    /// Secret card drills: show the player, in the transcript, the card for their next line (the
+    /// partner never sees it; it is not a transcript line). Shown before the partner's opener.
+    /// Shows the player's next secret card in the thread; returns it as the host reads it out
+    /// ("Your place: a bakery."), so the player can practise taking it in by ear.
+    fn show_player_card(&self) -> Option<String> {
+        let cat = self.game.card.as_ref()?;
+        let said = self
+            .session
+            .transcript
+            .iter()
+            .filter(|l| l.speaker == Speaker::Player)
+            .count();
+        let card = self.session.cards.get(said)?;
+        let word = games::card_word(cat);
+        self.trace
+            .event("card", json!({"line": said + 1, "card": card}));
+        self.send(json!({"type": "card", "label": format!("secret {word}"), "text": card}));
+        Some(format!("Your {word}: {card}."))
+    }
+
+    /// Reads a card out in the host voice, as a turn of its own (speaking over it starts the
+    /// player's line, as with the opening announcement).
+    fn read_card(&mut self, spoken: String) {
+        self.turn_id += 1;
+        self.host_turn = Some(self.turn_id);
+        self.turn = Some(tokio::spawn(announce(
+            self.deps.services.clone(),
+            self.turn_id,
+            spoken,
+            self.out.clone(),
+            self.ev_tx.clone(),
+        )));
+    }
+
     /// The player had the last line: end without a partner reply.
     fn end_on_player_line(&mut self) {
         if let Some(h) = self.turn.take() {
@@ -1584,8 +1568,15 @@ impl Scene {
         self.end_requested = true;
     }
 
-    /// First Line, Last Line: the player's line `i` says the suggestion's last line.
+    /// First Line, Last Line: the player's line `i` says the suggestion's last line; or it ends
+    /// with the game's end phrase (Yes/No Story: "The end").
     fn said_last_line(&self, i: usize) -> bool {
+        if let Some(p) = &self.game.end_phrase
+            && games::ends_with_phrase(&self.session.transcript[i].text, p)
+        {
+            tracing::info!("the player said {p:?}: scene over");
+            return true;
+        }
         if !self.game.end_on_last_line {
             return false;
         }
@@ -1767,18 +1758,22 @@ mod tests {
     }
 
     #[test]
-    fn suggestion_cleanup_keeps_inner_quotes_and_drops_wrapping_ones() {
-        let flfl = r#"First line: "Watch your step." Last line: "The bus was haunted.""#;
-        assert_eq!(clean_suggestion(flfl).as_deref(), Some(flfl));
-        assert_eq!(
-            clean_suggestion("\"a haunted bus\"\nextra").as_deref(),
-            Some("a haunted bus")
+    fn a_quick_challenge_drill_does_not_announce_its_opener() {
+        let quick = crate::games::tests::game("where-are-we");
+        let a = announcement(&quick, "Right, here we are then.");
+        assert!(
+            !a.contains("here we are") && a.contains("Your partner starts"),
+            "{a}"
         );
-        assert_eq!(
-            clean_suggestion("- two lighthouse keepers").as_deref(),
-            Some("two lighthouse keepers")
+        // secret card drills: the cards take the suggestion's place
+        let card = crate::games::tests::game("where-card");
+        let a = announcement(&card, "your secret cards");
+        assert!(
+            !a.contains("secret cards") && a.contains("You start"),
+            "{a}"
         );
-        assert_eq!(clean_suggestion("   "), None);
+        let yes = crate::games::tests::game("yes-and");
+        assert!(announcement(&yes, "a lighthouse").contains("Your suggestion is: a lighthouse"));
     }
 
     fn tone(secs: f32, level: i16) -> Vec<i16> {

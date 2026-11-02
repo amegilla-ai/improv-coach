@@ -1,0 +1,39 @@
+name = "Scene Painting"
+summary = "Paint a room, object by object"
+description = "You and your partner take turns placing one object in a room and describing it, until the room is painted in detail. Trains specific detail and building a coherent world."
+source = "Chris Mead"
+how_to_play = "Your partner describes one object in a place. Add another object that belongs there, with one detail you can see, hear, smell or touch. Take turns. Think about who would live or work there: if this is true, what else is true?"
+minutes = 3
+character = "maya"
+partner_starts = true
+max_lines = 14
+suggestions = [
+  "a lighthouse keeper's kitchen",
+  "a dentist's waiting room",
+  "a teenager's bedroom",
+  "a village hall after a wedding",
+  "a ship's cabin",
+]
+# the suggestion is built from one random place (data/scene-ingredients.json)
+ingredients = ["location"]
+goal = "A detail-building drill, not a scene. You and the user take turns placing one object in the place from the suggestion and describing it, so the room builds up into one coherent picture of who uses it."
+coach_focus = "Specificity: objects that belong together and say something about who uses the place, each with a concrete sensory detail, building one coherent room."
+
+[skill]
+target = "specificity"
+mode = "scene"
+level = 2
+objective = "Add one object at a time with a specific sensory detail, each one fitting with what is already in the room."
+family = "Paint the Picture"
+step = "a room"
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+lines = [1, 1]
+say = "Describe one object in the place from the suggestion: where it is and one detail about it."
+check = "statement"
+
+[[move]]
+lines = [2, 999]
+say = "The user just added: \"{added}\". Add one new object to the same place that belongs with what is there, with one detail you can see, hear, smell or touch."
+check = "statement"

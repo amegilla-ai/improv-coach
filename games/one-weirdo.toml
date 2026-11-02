@@ -1,0 +1,38 @@
+name = "One Weirdo"
+summary = "Defend an unusual opinion"
+description = "You hold an unusual opinion and your partner questions you about it. Answer every question with total conviction. Trains justifying an idea and building on it."
+source = "Chris Mead"
+how_to_play = "Your partner tells you the unusual opinion you hold, then asks you about it. Believe it completely. Answer every question with a specific reason, and let each answer build on the ones before."
+minutes = 3
+character = "jess"
+partner_starts = true
+max_lines = 12
+suggestions = [
+  "you think clouds should be banned",
+  "you believe Tuesdays are bad luck",
+  "you think all dogs should wear hats",
+  "you believe soup is a dessert",
+  "you think the moon is too bright",
+]
+goal = "A justification drill, not a scene. You tell the user the unusual opinion they hold, from the suggestion, then ask them about it, one curious question at a time, as someone who genuinely wants to understand. You never argue with them and never add reasons of your own."
+coach_focus = "Building a point of view: committed, specific reasons for the opinion that build on each other into a consistent worldview, rather than random new excuses."
+
+[skill]
+target = "building"
+mode = "prompt_response"
+level = 1
+objective = "Justify an unusual opinion with specific, committed reasons, each building on the last into one consistent worldview."
+family = "Weirdos"
+step = "one weirdo: you're questioned"
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+lines = [1, 1]
+say = "Tell the user the unusual opinion they hold, from the suggestion, as something you have just heard about them, then ask why they believe it."
+check = "question"
+one_idea = false
+
+[[move]]
+lines = [2, 999]
+say = "The user just said: \"{added}\". Ask one curious question about a detail in that, as someone who wants to understand."
+check = "question"

@@ -1,4 +1,5 @@
 name = "First, Second, Third Idea"
+summary = "Three different ideas"
 description = "Hear a situation and give three different ideas about it, one at a time. Trains getting past your first, obvious idea."
 how_to_play = "Your partner gives you a situation and asks for an idea about what is going on. Give your first idea, then a second one that is different, then a third that is different again. Say each one straight away, out loud, without stopping to plan."
 minutes = 2
@@ -7,12 +8,25 @@ partner_starts = true
 # the partner's three asks and the user's three ideas
 max_lines = 6
 suggestions = [
-  "Your neighbour has bought a horse.",
-  "There is a queue outside the library at six in the morning.",
-  "Your boss has started wearing a cape.",
-  "A parcel has arrived addressed to your cat.",
-  "The village fete has been cancelled for the first time in a hundred years.",
+  "Your car won't start.",
+  "It's raining on your day off.",
+  "You've locked yourself out.",
+  "The shop has run out of bread.",
+  "Your friend is moving house.",
+  "The power has gone off.",
+  "You've missed the last bus.",
+  "It's your mum's birthday tomorrow.",
+  "You've found a wallet in the street.",
+  "Your phone battery is nearly dead.",
+  "The kettle is broken.",
+  "You have a free afternoon.",
+  "Your neighbour's dog keeps barking.",
+  "You've been invited to a party.",
+  "The train is delayed.",
 ]
+# the suggestion is built from one random pick from each (data/scene-ingredients.json);
+# never the one this drill practises
+ingredients = ["problem", "location"]
 goal = "A quick idea drill, not a scene. You give the user the situation from the suggestion and ask for three different ideas about it, one at a time. You never offer ideas of your own and never judge theirs."
 coach_focus = "Idea generation: three ideas that are each a different take on the situation, not variations of one, and specific."
 

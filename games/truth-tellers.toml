@@ -1,0 +1,47 @@
+name = "Truth Tellers"
+summary = "Say the truth about you or us"
+description = "A two-person scene where, at any moment, either of you can say \"The truth about me / you / us is...\". Every truth is instantly true and changes the scene. Trains emotional honesty and building on what is real between you."
+source = "Chris Mead"
+how_to_play = "Start a scene from the suggestion. At any point, say a truth: \"The truth about me is...\", \"The truth about you is...\" or \"The truth about us is...\". Every truth, yours or your partner's, is instantly true: let it land and change how you play. Your partner will tell truths too."
+minutes = 4
+character = "maya"
+partner_starts = false
+suggestions = [
+  "two friends packing up a holiday cottage",
+  "a brother and sister waiting at a hospital",
+  "flatmates assembling flat-pack furniture",
+  "two colleagues on the last night shift before a strike",
+  "old neighbours sharing a bench after a funeral",
+]
+ingredients = ["relationship", "location"]
+goal = "A grounded two-person scene in which deep truths are told. Any truth either of you tells, about yourself, the other or the two of you, is instantly true and changes the scene from then on."
+coach_focus = "Emotional truth: truths that feel discovered rather than invented, that follow from what has happened, and that are allowed to change the relationship; and accepting the partner's truths as real."
+
+# Every third partner line is a truth; the others follow the default move (accept and add one detail).
+[[move]]
+lines = [3, 3]
+say = "Tell one deep truth about yourself, the user or the two of you, starting with \"The truth about\", that follows from what has happened in the scene, and let it change how you feel."
+starts_with = "The truth about"
+check = "statement"
+one_idea = false
+
+[[move]]
+lines = [6, 6]
+say = "Tell one deep truth about yourself, the user or the two of you, starting with \"The truth about\", that follows from what has happened in the scene, and let it change how you feel."
+starts_with = "The truth about"
+check = "statement"
+one_idea = false
+
+[[move]]
+lines = [9, 9]
+say = "Tell one deep truth about yourself, the user or the two of you, starting with \"The truth about\", that follows from what has happened in the scene, and let it change how you feel."
+starts_with = "The truth about"
+check = "statement"
+one_idea = false
+
+[[move]]
+lines = [12, 12]
+say = "Tell one deep truth about yourself, the user or the two of you, starting with \"The truth about\", that follows from what has happened in the scene, and let it change how you feel."
+starts_with = "The truth about"
+check = "statement"
+one_idea = false

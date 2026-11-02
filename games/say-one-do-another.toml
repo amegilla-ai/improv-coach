@@ -1,0 +1,22 @@
+name = "Say One Thing, Do Another"
+summary = "Big action, small talk"
+description = "You and your partner are in the middle of something dramatic, like defusing a bomb, but you only talk about something ordinary. The action stays in the background. Trains subtext and keeping a scene grounded."
+source = "Chris Mead"
+how_to_play = "The suggestion gives you a dramatic situation and an everyday topic. You start. Talk about the everyday topic as if nothing unusual is happening; let the situation show only in small asides, like how you say things or a quick word about what you're doing."
+minutes = 3
+character = "sue"
+partner_starts = false
+suggestions = [
+  "defusing a bomb while chatting about holiday plans",
+  "on a police stakeout, talking about a new sofa",
+  "climbing Everest, discussing a friend's wedding",
+  "performing heart surgery, arguing about pizza toppings",
+  "escaping a sinking ship, talking about a book club",
+]
+# the suggestion is built from one random topic (data/scene-ingredients.json) to chat about
+ingredients = ["topic"]
+goal = "You and the user are in the middle of the dramatic situation in the suggestion, but your conversation is about the everyday topic in it. The situation shows only in small asides; the conversation is what you build."
+coach_focus = "Subtext: keeping the dialogue on the everyday topic while the dramatic situation leaks through in tone and small asides, and letting the two worlds bleed into each other rather than switching to the action."
+
+[[move]]
+say = "Answer the user and add one new detail to your everyday conversation; what you are doing shows, at most, in a few words in passing."

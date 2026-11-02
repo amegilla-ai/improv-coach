@@ -1,0 +1,42 @@
+name = "Yes/No Story"
+summary = "Yes or no after every sentence"
+description = "Tell a made-up story one sentence at a time. After each sentence your partner says Yes or No. On No, replace the sentence with a different one. Trains letting go of an idea and finding a new one fast."
+source = "Chris Mead"
+how_to_play = "Your partner gives you a story title. Tell the story one sentence at a time, then stop. Your partner says Yes or No (picked at random, not a judgement). Yes: carry on. No: say a different sentence in its place, taking the story somewhere new. Keep going until the story reaches its ending, then say \"The end\"."
+# long enough for a story to find its ending; "The end" finishes it sooner
+minutes = 6
+character = "jess"
+partner_starts = true
+end_phrase = "The end"
+suggestions = [
+  "the frog who wanted to play the ukulele",
+  "the night the bakery ran out of flour",
+  "a robot's first day at school",
+  "the dragon who was afraid of the dark",
+  "the postman who never delivered a letter",
+]
+# picked by code, in turn from a random start: about two Yes for every No
+clues = [
+  "Yes", "No", "Yes", "Yes", "No", "Yes", "No", "Yes", "Yes", "Yes",
+  "No", "Yes", "No", "No", "Yes", "Yes", "No", "Yes", "Yes", "No",
+]
+goal = "A storytelling drill, not a scene. You give the user a story title, then answer each of their sentences with one word, Yes or No. You never tell any of the story yourself."
+coach_focus = "Letting go and re-inventing: on No, a replacement sentence that takes the story in a clearly new direction, not a small variation; on Yes, a sentence that follows on and moves the story forward."
+
+[skill]
+target = "idea_generation"
+mode = "prompt_response"
+level = 2
+objective = "After each No, replace your sentence with one that takes the story in a clearly new direction; after each Yes, move the story on."
+
+[[move]]
+lines = [1, 1]
+say = "Say the story's title from the suggestion, then ask the user to start it with one sentence."
+check = "question"
+one_idea = false
+
+[[move]]
+lines = [2, 999]
+say = "Say only the word {clue}."
+check = "one_word"
+answers_user = false

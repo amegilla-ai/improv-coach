@@ -1,0 +1,87 @@
+name = "Good, Bad, Weird Advice"
+summary = "Good, bad, then weird advice"
+description = "Your partner asks for advice. Answer it three times: good advice, then bad advice, then weird advice. Three questions in all. Trains finding different ideas on demand."
+source = "Chris Mead"
+how_to_play = "Your partner asks you a question that needs advice. Give good advice first. Then your partner asks for bad advice on the same question, then weird advice. Answer each straight away, out loud. Then a new question, three in all."
+minutes = 3
+character = "sue"
+partner_starts = true
+# three questions, each: ask for good, bad, weird; the user answers each
+max_lines = 18
+suggestions = [
+  "How do I get my cat to stop waking me up?",
+  "What should I cook for my in-laws?",
+  "How do I tell my friend I hate her new haircut?",
+  "How do I make friends in a new town?",
+  "What should I do on a rainy Sunday?",
+]
+ingredients = ["problem"]
+# the second and third questions, picked by code
+clues = [
+  "How do I stop biting my nails?", "What should I wear to a job interview?",
+  "How do I ask for a pay rise?", "How do I get my toddler to eat vegetables?",
+  "What should I name my new dog?", "How do I get over a break-up?",
+  "How do I stay awake in afternoon meetings?", "What should I say in a wedding speech?",
+  "How do I keep my houseplants alive?", "How do I get my neighbours to turn the music down?",
+  "How do I learn to cook?", "What do I do if I forget someone's name?",
+  "How do I save money for a holiday?", "How do I stop my flatmate eating my food?",
+  "How do I get fit without a gym?", "What should I do on my birthday?",
+  "How do I make a good first impression?", "How do I stop worrying about the future?",
+]
+goal = "A quick idea drill, not a scene. You ask the user questions that need advice. For each question you ask for good advice, then bad advice, then weird advice. You never give advice yourself and never judge theirs."
+coach_focus = "Idea generation: three clearly different answers to one question (good, bad, weird), each specific and committed, the weird one genuinely surprising rather than random."
+
+[skill]
+target = "idea_generation"
+mode = "prompt_response"
+level = 2
+objective = "For each question, give good, bad and weird advice that are clearly different from each other and specific, without hesitating."
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+lines = [1, 1]
+say = "Ask the question from the suggestion as someone who needs advice, then ask the user for good advice on it."
+check = "question"
+one_idea = false
+
+[[move]]
+lines = [2, 2]
+say = "Ask the user for bad advice on the same question."
+check = "question"
+
+[[move]]
+lines = [3, 3]
+say = "Ask the user for weird advice on the same question."
+check = "question"
+
+[[move]]
+lines = [4, 4]
+say = "Ask this new question as someone who needs advice: {clue} Then ask the user for good advice on it."
+check = "question"
+one_idea = false
+
+[[move]]
+lines = [5, 5]
+say = "Ask the user for bad advice on the same question."
+check = "question"
+
+[[move]]
+lines = [6, 6]
+say = "Ask the user for weird advice on the same question."
+check = "question"
+
+[[move]]
+lines = [7, 7]
+say = "Ask this new question as someone who needs advice: {clue} Then ask the user for good advice on it."
+check = "question"
+one_idea = false
+
+[[move]]
+lines = [8, 8]
+say = "Ask the user for bad advice on the same question."
+check = "question"
+
+[[move]]
+lines = [9, 999]
+say = "Ask the user for weird advice on the same question."
+check = "question"

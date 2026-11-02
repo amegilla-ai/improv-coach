@@ -76,19 +76,40 @@ said while the partner is speaking is ignored. Headphones avoid the problem enti
    cue games show each new emotion, genre or change.
 3. Play. When the scene ends (End scene, the timer, or the game's line limit), the coach's notes
    appear. Every scene is in **History**, where older scenes can be coached too.
+   **Listen only** (any game) hides the lines while you play, so you play by ear; they appear when
+   the scene ends. Secret cards are read out, and their text shows when you tap it.
 
 ## Skillz Drillz
 
-The Skillz Drillz tab lists short drills by skill (scene initiation, idea generation, building,
-specificity, escalation, listening). A drill is an ordinary game file with a `[skill]` table
+The Play page lists Skillz Drillz first and the longer games below. A drill has one card (its
+skill on top), which opens the level the coach last suggested; the drill's page has a button per
+level, its recent scores and the coach's last advice. Drills are grouped by skill (scene
+initiation, idea generation, building, specificity, escalation, listening). A drill is an ordinary game file with a `[skill]` table
 (target skill, mode, level, objective; see [docs/game-rules.md](docs/game-rules.md)). After a
 drill the coach adds a drill assessment to its report: the skill scored 1-5 against the objective
 (not for being funny), your exact words as evidence, one missed chance, one recommendation, and
-whether to go up a level, repeat it or go down. Scores show on the tab and are saved in the
-session JSON. The plan is in `drillz-plan.md`. So far: Who Are We to Each Other?, Where Are We?,
-What Are We Doing? and First, Second, Third Idea, all at level 1. Next, in order: Make It More
-Specific, Yes And: Make It Useful, Heighten the Pattern, Don't Lose the Thread, Three-Line to
-Full Scene.
+whether to go up a level, repeat it or go down. Scores show on the drill's page and are saved in the
+session JSON. The plan is in `drillz-plan.md`. Drills are for quick, focused reps, built up in
+levels (1 you start, 2 the partner starts and you react, 3-5 still to build). So far:
+- Level 1, secret cards: Who Are We?, Where Are We? and What Are We Doing? Secret Card. Before each
+  scene the thread shows you a card (a relationship, place or activity) your partner cannot see.
+  You start with a line that makes it clear without naming it; the partner answers once inside
+  your scene; then a new card. Eight two-line scenes. The coach adds a table: each card, your
+  line, whether it came across and whether you named it.
+- Level 2, partner starts: the partner gives an opener that gives nothing away and you make the
+  who, where or what clear in your reply; it does not answer but says "New scene" and gives the
+  next (move option `answers_user = false`). Five openers, up to 4 minutes.
+- One Word POV (initiation, level 3): a secret card drill on a random topic word; your opening
+  line shows a point of view inspired by it, without saying it.
+- First, Second, Third Idea (idea generation, level 1); Good, Bad, Weird Advice and Yes/No Story
+  (idea generation, level 2).
+- Weirdos (building): level 1 One Weirdo, the partner questions your unusual opinion; level 2 Two
+  Weirdos, a scene where you share it and push it further.
+- Action, Detail, Emotion (specificity, level 1); Paint the Picture (specificity): level 1 Object
+  History, level 2 Scene Painting.
+Thirteen of the games and drills came from Chris Mead's exercise list (`source = "Chris Mead"`, shown
+as a chip on the card). Still to come: Heighten the Pattern, Don't Lose the Thread, Three-Line to
+Full Scene. No timers (the user's choice).
 
 ## Games
 
@@ -115,13 +136,27 @@ the partner keeps its rules.
 | One Thing Changes | Maya | change cue every 45 s; the scene restarts from the top with it |
 | I Know | Sue | partner opens with a statement; then every line, yours and the partner's, starts "I know!" (an exclamation, not "I know that...") and adds a detail (checked) |
 | Open Two-Person Scene | Maya | free scene from a suggestion |
+| Superhero, Superhero | Tom | partner (the sidekick) opens "Superhero, Superhero"; your lines start "I know exactly what to do", its lines "But Superhero, Superhero" and build the new disaster from your fix (`{added}`) (checked) |
+| Action, Detail, Emotion | Arthur | Skillz Drillz (specificity): partner sets a story, then calls one code-picked word (Action, Detail or Emotion) after each stretch of your story (checked) |
+| What You Just Said Is Important to Me Because... | Maya | your first line is free; then every line, yours and the partner's, starts with that phrase (checked) |
+| Good, Bad, Weird Advice | Sue | Skillz Drillz (idea generation 2): three questions (the suggestion, then two code-picked), each asked for good, bad, then weird advice by partner line (checked questions) |
+| One Weirdo / Two Weirdos | Jess / Tom | Skillz Drillz family "Weirdos" (building): 1, the partner questions your unusual opinion; 2, a scene where you share it and push it further each line (`{added}`) |
+| Object History / Scene Painting | Bert / Maya | Skillz Drillz family "Paint the Picture" (specificity): take turns adding one detail to an object, or one object to a room (`{added}`) |
+| Yes/No Story | Jess | Skillz Drillz (idea generation 2): you tell a story a sentence at a time; the partner says a code-picked Yes or No (about 2:1), and on No you replace the sentence; the story runs until you say "The end" (checked) |
+| One Word POV | Julian | Skillz Drillz (initiation 3): secret card drill on a random topic; your opening line shows a point of view inspired by it, without saying it |
+| Truth Tellers | Maya | open scene; either of you can say "The truth about me / you / us is..."; every third partner line is a truth (checked opening), the rest accept and add |
+| Taxi Driver | Julian | partner opens as a big character driving a taxi (the suggestion); you play close to yourself; it reacts to your exact words (`{added}`) |
+| Say One Thing, Do Another | Sue | a dramatic situation, but you talk only about an everyday topic (a random one from the ingredients) |
 
 | Field | Meaning |
 |---|---|
 | `name`, `description`, `how_to_play`, `minutes` | shown on the page; `description` also goes to the coach |
+| `summary` | one short line for the game's card (about 30 characters); the full `description` shows on hover |
+| `source` | where the game comes from, when it is someone else's (e.g. "Chris Mead"); shown as a chip on its card |
+| card image | not a field: `static/images/games/<id>.webp` if it exists (made from ComfyUI renders by `scripts/game_images.py`; prompts in docs/game-image-prompts.md); a drill's levels share one |
 | `character` | default partner (a built-in character id from `characters/`) |
 | `partner_starts` | partner opens after the host's announcement (default: you do) |
-| `suggestions` | style examples: each scene the LLM invents a fresh suggestion in their form, set in a random area of life and unlike your last 15 (falls back to one of these if the LLM is slow) |
+| `suggestions` | style examples: each scene the LLM invents a fresh suggestion in their form, unlike your last 15 (falls back to one of these if the LLM is slow). It is built from random ingredients in `data/scene-ingredients.json` (about 2,000 each of relationships, places and activities, plus problems, feelings and topics); the game's `ingredients` says which, and without it a random topic. See them with `cargo run --release -- suggest <game> [count]` |
 | `goal` | what the game is, in a sentence or two, for the partner's system prompt |
 | `coach_focus` | the skill the game trains, for the coach (not the partner) |
 | `[[move]]` `say`, `check`, `starts_with`, `lines` | what the partner's next line must do (sent fresh each turn), how code checks it, and for which of its lines |
@@ -221,7 +256,7 @@ Speech recognition, voices, suggestions and the coach are the same whichever bra
   `~/AI/AppData/improv-coach/drills/<stamp>-replay.jsonl`. The first comparison cost about 12
   cents.
 - `cargo run --release -- drill [game ...] --partner haiku [--no-funny] [--character id]` plays
-  whole simulated scenes (about 5 cents for all 14 games on Haiku).
+  whole simulated scenes (about 5 cents for all 14 games of the time on Haiku).
 
 ## Characters
 
@@ -258,6 +293,19 @@ python3 -I scripts/cast_voices.py --pick bert=2         # prefer another take af
 docker exec improv-qwen3-tts python3 /config/generate_voices.py   # pick up the new reference
 ```
 
+**Judging elsewhere.** Every scene (after it ends, and in History) has a **Download for judging**
+link: a Markdown file with the coach's rules (`prompts/coach-rules.md`, unchanged), the scene, the
+drill's objective and secret cards, asking for a readable report. Paste it into any AI chat, so
+friends can be judged on their own AI account. Your earlier sessions are left out. Set the
+**coach** to **Off: download only** so a finished scene sends nothing to Claude (it is saved per
+browser; `COACH_MODEL=off` makes it the default for browsers that have not chosen).
+
+**Local coach: tried and not used.** `improv-coach coach-compare <session-id>...` coaches saved
+scenes with local Gemma (same prompt and schema) and writes each report next to the stored Claude
+one in `~/AI/AppData/improv-coach/drills/coach-compare/`. On 10 drills (2026-11-02) Gemma scored
+higher than Claude on 9, always said go up a level, and agreed on whether a card came across in
+26 of 48; its notes were vague. Use the command to test a future local model.
+
 ## Coaching without API costs
 
 The coach runs the Claude Code CLI once per scene (`claude -p` with tools off, no saved session, a
@@ -288,7 +336,7 @@ python3 -c 'import json; r=[json.loads(l) for l in open("/home/haidij/AI/AppData
 | Variable | Default | Meaning |
 |---|---|---|
 | `CLAUDE_BIN` | `~/.local/bin/claude` | Claude Code CLI used for coaching |
-| `COACH_MODEL` | `opus` | coach model when the page does not choose one |
+| `COACH_MODEL` | `opus` | coach model when the page does not choose one; `off` runs no coaching (friends' browsers then default to Download for judging) |
 | `CLAUDE_PARTNER_API_KEY` | unset | a Claude API key: offers Claude Haiku 5.5 as the partner brain (billed per token, separately from your plan; see "Partner brain") |
 | `PARTNER_BRAIN` | `local` | default partner brain (`local` or `haiku`) before the page chooses |
 | `CLAUDE_PARTNER_MODEL` | `claude-haiku-5-5` | the Claude model for the partner (tested with Haiku 5.5 only) |
@@ -296,7 +344,7 @@ python3 -c 'import json; r=[json.loads(l) for l in open("/home/haidij/AI/AppData
 | `END_OF_TURN_MS` | 1000 | silence that ends your line; lower is snappier but more likely to split a line (500 was too short in real use) |
 | `BARGE_IN_MS` | 300 | speech needed to interrupt the partner |
 | `MIN_UTTERANCE_MS` | 250 | shorter sounds are ignored |
-| `MIN_SPEECH_PEAK` | 1500 | quieter sounds (peak sample, of 32767) are ignored: breaths and earbud bumps otherwise become phantom lines like "Thank you." (speech peaks ~5,000-30,000). Separately, a whisper "Thank you"/"Bye" is dropped only when the sound was very short (under 1.8 s including the 1 s end-of-turn silence), so a real one is kept |
+| `MIN_SPEECH_PEAK` | 1500 | quieter sounds (peak sample, of 32767) are ignored: breaths and earbud bumps otherwise become phantom lines like "Thank you." (speech peaks ~5,000-30,000). Separately, a whisper "Thank you"/"Bye" is dropped when the sound was very short (under 1.8 s including the 1 s end-of-turn silence) or much longer than the phrase takes to say (over 0.4 s + 0.4 s a word of sound: thinking noises), so a real one is kept |
 | `VAD_THRESHOLD` | 0.5 | |
 | `STT_URL`, `LLM_URL`, `LLM_MODEL`, `KOKORO_URL`, `QWEN3_TTS_URL` | local services | |
 | `DEBUG_MIC_DIR` | unset | troubleshooting only: save each scene's mic audio as a WAV in this folder |
@@ -387,13 +435,16 @@ cargo run --release -- drill [game ...] [--lines 20] [--partner local|haiku|sonn
 cargo clippy --all-targets -- -D warnings
 ```
 
-## Status (2026-10-30)
+## Status (2026-11-02)
 
-Working and tested end to end: all 14 games, the host announcement, fresh suggestions, barge-in,
-mid-line pauses, cues, characters (including creating your own), transcripts, latency metrics,
-session history with a full text trace per scene, heart/skull ratings per scene, the coach, the
-judge, and the Skillz Drillz tab. 64 unit tests pass; `cargo clippy --all-targets -- -D warnings`
-is clean. Nothing has been committed to git yet.
+Working: 34 games and drills (19 games, 15 drill levels), the host announcement, fresh suggestions
+built from random ingredients, barge-in, mid-line pauses, cues, characters (including creating
+your own), transcripts, latency metrics, session history with a full text trace per scene,
+heart/skull ratings, the coach, the judge, and the Play page: Skillz Drillz cards first (one per
+drill, its levels on the drill's page), the longer games below, each card with a one-line
+`summary` and a neon graffiti image of mythical creatures. Listen only works in every game. 76
+unit tests pass; `cargo clippy --all-targets -- -D warnings` is clean. The thirteen games and
+drills from Chris Mead's list (added 2026-11-02) have not been voice-tested or drilled yet.
 
 Decisions:
 - Games are played with the local Gemma partner. Claude Haiku 5.5 stays as an option but is not
@@ -401,25 +452,37 @@ Decisions:
 - The coach and the judge run on your Claude subscription; audio is never saved.
 - Approved edits to your own wording: `prompts/partner-funny.md` bullet 1 and
   `prompts/partner-rules.md` rule 12 (2026-10-30).
-- Skillz Drillz: separate Who / Where / What drills replace "Three Things in Three Lines";
-  Three-Line Scene is an ordinary game again (2026-10-30).
+- Suggestions are always invented by Gemma, from random picks out of a large ingredients file,
+  never picked from a list (2026-11-02).
+- Drills are quick reps of one skill, levelled, with no timers; Who / Where / What each have a
+  "you start" secret card version (level 1) (2026-11-02).
+- Games may come from Chris Mead's exercise list, credited with `source`; no game has the partner
+  block or play badly on purpose (2026-11-02).
+- Card images: one mythical creature (or pair) and colour pop per game, made in ComfyUI at
+  1152 x 864 from docs/game-image-prompts.md, shrunk by scripts/game_images.py (2026-11-02).
 
 Next steps, in order:
-1. Voice-test the four level-1 drills (Who Are We to Each Other?, Where Are We?, What Are We
-   Doing?, First, Second, Third Idea) against the checklist in `drillz-plan.md` "Testing". Not
-   yet tried in the browser or by voice; the page JavaScript was only reviewed by eye.
-2. Then build the next drills from `drillz-plan.md`: Make It More Specific, Yes And: Make It
-   Useful, Heighten the Pattern, Don't Lose the Thread, Three-Line to Full Scene. Test the first
-   two by voice before building the rest.
-3. Carry-overs: finish the partner drill for Status Swap, Three-Line Scene, Word at a Time and Yes
-   And; run the `drill --answer feeling` A/B; find a better Three-Line relationship wording (one
-   rewrite on 2026-10-30 made it worse and was reverted); use the heart/skull tally to cut games.
+1. Drill (`cargo run --release -- drill <game>`, run by the user) and voice-test the new games
+   and drills: Superhero, Superhero; Action, Detail, Emotion; What You Just Said...; Good, Bad,
+   Weird Advice; Weirdos; Paint the Picture; Yes/No Story; One Word POV; Truth Tellers; Taxi
+   Driver; Say One Thing, Do Another.
+2. Voice-test the secret card drills and check the coach's per-card table against the transcript.
+3. More from Chris Mead's list: Repeat & Add (needs a "repeats the last line" check, for Don't
+   Lose the Thread), Mapping, Old Job New Job, When Harry Met Sally, Scene Study, Tell Them the
+   Truth.
+4. Drill levels 4-5, then the remaining drills in `drillz-plan.md`.
+4. Carry-overs: finish the partner drill for Status Swap, Three-Line Scene, Word at a Time and Yes
+   And; run the `drill --answer feeling` A/B; find a better Three-Line relationship wording; use
+   the heart/skull tally to cut games.
 
 Known limits:
+- Some invented openers still hint at the thing a partner-starts drill practises.
 - First, Second, Third Idea: the partner sometimes praises an idea ("how ambitious!"), which is
   mild judging. Watch for it.
 - The partner reuses the shape of its own earlier lines ("Yes, and we can...").
 - Voices: designed voices cannot do accents (see Characters).
+- Some card images miss a detail of their prompt (Yes/No Story has two thumbs up; Good, Bad, Weird
+  Advice has no googly eyes). Redo with a new seed and rerun scripts/game_images.py.
 - Echo with the HDMI monitor speakers is untested (scenes so far used earbuds). Keep "Let me
   interrupt the partner" off on speakers until it has been tried.
 - `pkill -f "improv-coach ..."` matches its own shell and kills it; stop processes with

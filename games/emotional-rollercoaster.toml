@@ -1,4 +1,5 @@
 name = "Emotional Rollercoaster"
+summary = "Switch emotion at every cue"
 description = "Play a simple scene. At each prompt, switch to a new emotion and justify the switch inside the scene."
 how_to_play = "Play a simple scene. Every so often the host calls a new emotion: both of you switch to it straight away and find a reason for the switch inside the scene."
 minutes = 3

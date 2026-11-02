@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::io::AsyncWriteExt;
 
-use crate::games::Game;
+use crate::games::{self, Game};
 use crate::store::{Session, Speaker};
 
 /// How many earlier sessions' notes the coach sees, so feedback builds on itself.
@@ -103,6 +103,21 @@ pub struct DrillAssessment {
     pub missed: Missed,
     pub recommendation: String,
     pub next: NextLevel,
+    /// Secret card drills: one row per card the user had a line for.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reps: Vec<Rep>,
+}
+
+/// One rep of a secret card drill.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Rep {
+    pub card: String,
+    /// The user's line for it.
+    pub line: String,
+    /// Whether someone hearing only the line would know the card.
+    pub landed: Verdict,
+    /// Whether the user said the card outright instead of showing it.
+    pub named: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -136,7 +151,7 @@ impl CoachReport {
     }
 }
 
-fn report_schema(game_ids: &[&str], drill: bool) -> Value {
+fn report_schema(game_ids: &[&str], drill: bool, reps: bool) -> Value {
     let obj = |props: Value, required: &[&str]| json!({"type": "object", "properties": props, "required": required, "additionalProperties": false});
     let check = obj(
         json!({"verdict": {"type": "string", "enum": ["yes", "partly", "no"]}, "quote": {"type": "string"}}),
@@ -190,8 +205,30 @@ fn report_schema(game_ids: &[&str], drill: bool) -> Value {
                 "recommendation": {"type": "string"},
                 "next": {"type": "string", "enum": ["increase", "repeat", "decrease"]},
             }),
-            &["skill", "score", "evidence", "missed", "recommendation", "next"],
+            &[
+                "skill",
+                "score",
+                "evidence",
+                "missed",
+                "recommendation",
+                "next",
+            ],
         );
+        if reps {
+            props["drill"]["properties"]["reps"] = json!({"type": "array", "items": obj(
+                json!({
+                    "card": {"type": "string"},
+                    "line": {"type": "string"},
+                    "landed": {"type": "string", "enum": ["yes", "partly", "no"]},
+                    "named": {"type": "boolean"},
+                }),
+                &["card", "line", "landed", "named"],
+            )});
+            props["drill"]["required"]
+                .as_array_mut()
+                .expect("required is a list")
+                .push(json!("reps"));
+        }
         required.push("drill");
     }
     obj(props, &required)
@@ -262,7 +299,7 @@ pub fn build_prompt(
         let target = serde_json::to_value(skill.target).unwrap_or_default();
         p.push_str(&format!(
             "\nThis is a Skillz Drillz drill, not an ordinary game.\nTarget skill: {}\nObjective: {}\n\
-             Difficulty level: {} of 4\n\
+             Difficulty level: {} of 5\n\
              Also fill in drill: the target skill; a score from 1 to 5 against the objective only \
              (1 not demonstrated, 2 emerging, 3 demonstrated inconsistently, 4 consistently, 5 \
              strongly and independently), never for being funny or entertaining; the user's exact \
@@ -272,6 +309,24 @@ pub fn build_prompt(
             target.as_str().unwrap_or_default(),
             skill.objective.trim(),
             skill.level
+        ));
+    }
+    if !session.cards.is_empty() {
+        let what = game.card.as_deref().map_or("thing", games::card_word);
+        p.push_str(&format!(
+            "\nSecret cards: before each of the user's lines the screen showed the user a card \
+             with a {what} (the partner never saw it), to get across without naming it. In order, \
+             card 1 before the user's first line:\n"
+        ));
+        for (i, c) in session.cards.iter().enumerate() {
+            p.push_str(&format!("{}. {c}\n", i + 1));
+        }
+        p.push_str(&format!(
+            "Cards after the user's last line were never used. Each card is a separate scene. \
+             Fill in drill.reps with one row per card the user had a line for: the card, the \
+             user's line, landed (would someone hearing only that line know the {what}? yes, \
+             partly or no; the partner's reply, if any, shows what it understood) and named (did \
+             the user say the card outright instead of showing it?). Score on those rows.\n"
         ));
     }
     let earlier: Vec<&Session> = history
@@ -297,11 +352,132 @@ pub fn build_prompt(
             ));
         }
     }
-    p.push_str("\nGames they can play next (id: what it trains):\n");
-    for g in all_games {
-        p.push_str(&format!("- {}: {}\n", g.id, g.coach_focus.trim()));
+    if !all_games.is_empty() {
+        p.push_str("\nGames they can play next (id: what it trains):\n");
+        for g in all_games {
+            p.push_str(&format!("- {}: {}\n", g.id, g.coach_focus.trim()));
+        }
     }
     p
+}
+
+/// One scene as a Markdown file to paste into any AI chat for judging (so friends can be judged
+/// on their own AI account, not the user's Claude plan): the coach's rules and the scene, the same
+/// as the in-app coach sees them, minus the player's history, asking for a readable report
+/// instead of the app's JSON.
+/// What was played, for a judge who has never seen the app: the format, what the player was
+/// practising, and what is out of scope (a drill's short scenes are not a failure to build).
+fn judging_scope(game: &Game) -> String {
+    let mut p = format!("**Game:** {}. {}\n\n", game.name, game.description.trim());
+    if let Some(skill) = &game.skill {
+        let step = skill
+            .step
+            .as_deref()
+            .map_or(String::new(), |s| format!(" ({s})"));
+        p.push_str(&format!(
+            "**Type:** a drill, level {} of 5{step}: quick repetitions of one skill, not a full \
+             scene.\n\n**What the player was practising:** {}\n\n",
+            skill.level,
+            skill.objective.trim()
+        ));
+    } else {
+        p.push_str(&format!(
+            "**Type:** one continuous improvised scene, up to {} minutes.\n\n\
+             **What the game trains:** {}\n\n",
+            game.minutes,
+            game.coach_focus.trim()
+        ));
+    }
+    let format = if let Some(cat) = &game.card {
+        let what = games::card_word(cat);
+        format!(
+            "a set of separate two-line scenes. Before each one the player was shown a secret \
+             {what} (the cards are listed under the transcript) that the partner never saw. The \
+             player spoke first, with one line meant to get the {what} across without naming it; \
+             the partner, not knowing the card, answered once inside that scene; then a new card \
+             started a new, unrelated scene. Judge each of the player's lines on its own."
+        )
+    } else if game.partner_starts && game.suggestion_is_opener() {
+        "a set of separate one-line scenes. The partner said an opening line that deliberately \
+         gave nothing away; the player replied; the partner did not answer but said \"New scene\" \
+         and gave the next, unrelated opener. Judge each of the player's replies on its own."
+            .to_string()
+    } else if game.partner_starts {
+        "the partner spoke first, then the two took turns.".to_string()
+    } else {
+        "the player spoke first, then the two took turns.".to_string()
+    };
+    p.push_str(&format!("**Format:** {format}\n\n"));
+    p.push_str(&format!(
+        "**How it was explained to the player:** {}\n\n",
+        game.how_to_play.trim()
+    ));
+    if !game.cues.is_empty() {
+        p.push_str(&format!(
+            "**Host cues:** lines marked HOST CUE are prompts the app called out during the scene \
+             ({}); the player was meant to follow them.\n\n",
+            game.cue_label
+        ));
+    }
+    let mut out = String::from(
+        "**Out of scope:** the partner is an AI and is not being judged. The lines come from \
+         speech recognition, so ignore small transcription errors and filler words.",
+    );
+    if game.skill.is_some() {
+        out.push_str(
+            " The scenes are short on purpose: do not mark the player down for not building a \
+             story or an ending. Where one of the four checks does not fit this format (such as \
+             accepting an offer when the player starts every scene), say so in a few words \
+             instead of forcing a verdict.",
+        );
+    }
+    p.push_str(&out);
+    p.push('\n');
+    p
+}
+
+pub fn export_for_judging(game: &Game, session: &Session) -> String {
+    let scene = build_prompt(game, session, &[], &[])
+        // the in-app wording names fields of the JSON report
+        .replace("Also fill in drill:", "Also give a drill assessment:")
+        .replace(
+            "Fill in drill.reps with one row per card",
+            "Give a table with one row per card",
+        );
+    let drill = if game.skill.is_some() {
+        "\n## Drill assessment\nThe drill assessment asked for at the end of the scene below \
+         (with the card table, if there were secret cards).\n"
+    } else {
+        ""
+    };
+    format!(
+        "# {name}: judge this improv scene\n\n\
+         *Played {when} in Improv Coach. Paste this whole file into any AI chat (Claude, ChatGPT, \
+         Gemini...) and send it: it holds the instructions and the scene.*\n\n\
+         ---\n\n\
+         ## What was played\n\n{scope}\n\
+         ---\n\n\
+         Judge the scene at the end of this message by these rules.\n\n\
+         {rules}\n\
+         Coach the user (the player) only, never the partner. You have no earlier sessions and \
+         no list of games, so skip the comparison and the game pick in rule 12.\n\n\
+         Write your report under these headings, quoting the user's exact words:\n\n\
+         ## Checks\nFor each of accepted, added, specific and playful: yes, partly or no, and the \
+         line that shows it.\n\n\
+         ## What worked\nOne thing, quoting their line.\n\n\
+         ## Try next\nOne thing to try next time. What worked and Try next together stay under \
+         80 words, written the way you would say them.\n\n\
+         ## The game's skill\nyes, partly or no, their line, and why in one sentence.\n\n\
+         ## Key moments\nTwo or three (worked, missed or dropped; at least one missed): their \
+         line, what it did or missed in one sentence, and a stronger line they could have said.\n\n\
+         ## Shape\nTwo or three sentences on the scene's shape.\n{drill}\n\
+         ---\n\n\
+         # The scene\n\n{scene}",
+        name = game.name,
+        when = session.started_at.format("%-d %b %Y"),
+        rules = COACH_RULES.trim(),
+        scope = judging_scope(game),
+    )
 }
 
 /// Coaches one scene through the Claude Code CLI (see `run_claude`). Never uses `--bare`: that
@@ -324,6 +500,7 @@ pub async fn coach(
     let schema = report_schema(
         &all_games.iter().map(|g| g.id.as_str()).collect::<Vec<_>>(),
         game.skill.is_some(),
+        !session.cards.is_empty(),
     );
     let prompt = build_prompt(game, session, history, all_games);
     let v = run_claude(
@@ -338,6 +515,101 @@ pub async fn coach(
     .await
     .map_err(|e| e.context("the coach could not run"))?;
     Ok((parse_response(&v)?, parse_usage(&v)))
+}
+
+/// Coaches one scene with the local model (llama-server, free, on this machine): the same
+/// prompt, rules and report schema as the Claude coach, with the schema enforced as a grammar.
+pub async fn coach_local(
+    svc: &crate::scene::Services,
+    game: &Game,
+    session: &Session,
+    history: &[Session],
+    all_games: &[&Game],
+) -> Result<CoachReport> {
+    let schema = report_schema(
+        &all_games.iter().map(|g| g.id.as_str()).collect::<Vec<_>>(),
+        game.skill.is_some(),
+        !session.cards.is_empty(),
+    );
+    let body = json!({
+        "model": svc.llm_model,
+        "messages": [
+            {"role": "system", "content": system_prompt()},
+            {"role": "user", "content": build_prompt(game, session, history, all_games)},
+        ],
+        "max_tokens": 4000,
+        "temperature": 0.3,
+        "chat_template_kwargs": {"enable_thinking": false},
+        "response_format": {"type": "json_schema", "json_schema": {"name": "report", "schema": schema}},
+    });
+    let v: Value = svc
+        .http
+        .post(format!("{}/chat/completions", svc.llm_url))
+        .json(&body)
+        .timeout(COACH_TIMEOUT)
+        .send()
+        .await
+        .context("local LLM server unreachable")?
+        .error_for_status()?
+        .json()
+        .await?;
+    let text = v["choices"][0]["message"]["content"]
+        .as_str()
+        .unwrap_or_default();
+    serde_json::from_str(text).context("local coach report did not match the schema")
+}
+
+/// Coaches saved sessions with the local model and writes each report next to the stored Claude
+/// one, for comparing the two: `improv-coach coach-compare <session-id>...`. Saves nothing to
+/// the sessions.
+pub async fn compare_cli(
+    root: &Path,
+    appdata: &Path,
+    svc: crate::scene::Services,
+    ids: &[String],
+) -> Result<()> {
+    if ids.is_empty() {
+        bail!("usage: improv-coach coach-compare <session-id>...");
+    }
+    let games = games::load_all(&root.join("games"))?;
+    let all: Vec<&Game> = games.iter().collect();
+    let store = crate::store::Store::new(appdata.join("sessions"))?;
+    let out = appdata.join("drills").join("coach-compare");
+    std::fs::create_dir_all(&out)?;
+    for id in ids {
+        let session = store.load(id)?;
+        let game = all
+            .iter()
+            .find(|g| g.id == session.game_id)
+            .ok_or_else(|| anyhow::anyhow!("no game {}", session.game_id))?;
+        // the history the coach saw then: sessions before this one
+        let history: Vec<Session> = store
+            .list()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|x| x.id < session.id)
+            .collect();
+        let t = std::time::Instant::now();
+        let local = coach_local(&svc, game, &session, &history, &all).await;
+        let ms = t.elapsed().as_millis();
+        let row = json!({
+            "id": id,
+            "game": session.game_id,
+            "transcript": session.transcript.iter().map(|l| format!("{:?}: {}", l.speaker, l.text)).collect::<Vec<_>>(),
+            "cards": session.cards,
+            "claude": session.coach,
+            "gemma": local.as_ref().map_err(|e| format!("{e:#}")),
+            "gemma_ms": ms,
+        });
+        let path = out.join(format!("{id}.json"));
+        std::fs::write(&path, serde_json::to_vec_pretty(&row)?)?;
+        println!(
+            "{id}: {} in {ms} ms -> {}",
+            if local.is_ok() { "ok" } else { "FAILED" },
+            path.display()
+        );
+    }
+    Ok(())
 }
 
 /// One non-interactive Claude Code turn with structured output (`--json-schema`): no tools, no
@@ -472,6 +744,40 @@ pub fn parse_usage(v: &Value) -> CoachUsage {
 }
 
 #[cfg(test)]
+mod export_tests {
+    use super::*;
+    use crate::store::Line;
+
+    #[test]
+    fn the_judging_file_has_the_rules_and_scene_but_no_history_or_json_fields() {
+        let games =
+            games::load_all(&std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("games"))
+                .unwrap();
+        let game = games.iter().find(|g| g.id == "where-card").unwrap();
+        let mut s = Session::new(&game.id, &game.name, "cascaded", "your secret cards", 500);
+        s.cards = vec!["a bakery".into(), "a canal lock".into()];
+        s.transcript.push(Line {
+            speaker: Speaker::Player,
+            text: "Mind the flour on the counter.".into(),
+            at_ms: 10,
+            interrupted: false,
+            broke_rule: None,
+        });
+        let md = export_for_judging(game, &s);
+        assert!(md.contains(COACH_RULES.trim()));
+        assert!(md.contains("USER: Mind the flour on the counter."));
+        assert!(md.contains("1. a bakery"));
+        assert!(md.contains("## What was played"));
+        assert!(md.contains("secret place"));
+        assert!(md.contains("level 1 of 5"));
+        assert!(md.contains("Give a table with one row per card"));
+        assert!(!md.contains("drill.reps"));
+        assert!(!md.contains("Their recent sessions"));
+        assert!(md.is_ascii());
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::store::Line;
@@ -570,12 +876,19 @@ mod tests {
         assert!(p.contains("Counted by code: 1 lines from the user"));
         assert!(p.contains("- yes-and: "), "the games to suggest next");
         assert!(
-            report_schema(&["yes-and"], false)
+            report_schema(&["yes-and"], false, false)
                 .to_string()
                 .contains("\"enum\":[\"yes-and\"]")
         );
-        assert!(!report_schema(&["yes-and"], false).to_string().contains("\"drill\""));
-        assert!(!p.contains("Skillz Drillz"), "an ordinary game is not scored as a drill");
+        assert!(
+            !report_schema(&["yes-and"], false, false)
+                .to_string()
+                .contains("\"drill\"")
+        );
+        assert!(
+            !p.contains("Skillz Drillz"),
+            "an ordinary game is not scored as a drill"
+        );
         assert!(p.contains(
             "USER: The lamp is my mum. [broke the game's rule: did not start with \"Yes, and\"]"
         ));
@@ -600,7 +913,7 @@ mod tests {
         let p = build_prompt(&game, &s, &[], &[&game]);
         assert!(p.contains("Target skill: idea_generation"), "{p}");
         assert!(p.contains("never for being funny"));
-        let schema = report_schema(&[&game.id], true).to_string();
+        let schema = report_schema(&[&game.id], true, false).to_string();
         assert!(schema.contains("\"drill\"") && schema.contains("\"increase\""));
         let v = json!({"checks": {
             "accepted": {"verdict": "yes", "quote": "a"}, "added": {"verdict": "yes", "quote": "a"},
@@ -612,6 +925,11 @@ mod tests {
         assert_eq!(r.drill.unwrap().next, NextLevel::Repeat);
         let mut old = v;
         old.as_object_mut().unwrap().remove("drill");
-        assert!(serde_json::from_value::<CoachReport>(old).unwrap().drill.is_none());
+        assert!(
+            serde_json::from_value::<CoachReport>(old)
+                .unwrap()
+                .drill
+                .is_none()
+        );
     }
 }

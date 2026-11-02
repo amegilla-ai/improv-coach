@@ -1,4 +1,5 @@
 name = "Genre Switch"
+summary = "One scene, many genres"
 description = "Play a scene. At each prompt, continue the same scene in a new genre, such as noir, Shakespeare or nature documentary."
 how_to_play = "Play a scene. Every so often the host calls a new genre: both of you carry on with the same scene, same characters and situation, now in that genre's style."
 minutes = 3

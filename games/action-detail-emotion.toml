@@ -1,0 +1,42 @@
+name = "Action, Detail, Emotion"
+summary = "Tell a story, switch on the call"
+description = "Tell a story without stopping. Your partner calls Action, Detail or Emotion and you switch: move the plot on, zoom in on one thing, or go into how someone feels. Trains knowing when to be specific."
+source = "Chris Mead"
+how_to_play = "Your partner gives you a story to tell. Keep telling it. When your partner calls \"Action!\", make something happen. On \"Detail!\", stop the plot and describe the last thing you mentioned, with all the senses. On \"Emotion!\", stop the plot and say how the characters feel about what is happening."
+minutes = 3
+character = "arthur"
+partner_starts = true
+# the partner's opener, then eight calls, each followed by a stretch of your story
+max_lines = 17
+suggestions = [
+  "the night the lighthouse keeper heard knocking",
+  "a goat who wanted to be mayor",
+  "the last day of a travelling circus",
+  "a parcel delivered to the wrong planet",
+  "the cook who lost her sense of taste",
+]
+# code picks the call, in turn from a random start, so the mix stays varied and the model never chooses
+clues = [
+  "Detail", "Action", "Emotion", "Action", "Detail", "Detail", "Emotion", "Action",
+  "Emotion", "Detail", "Action", "Action", "Emotion", "Detail", "Action", "Emotion",
+]
+goal = "A storytelling drill, not a scene. You give the user a story to tell, then direct them while they tell it, with one-word calls. You never tell any of the story yourself."
+coach_focus = "Specificity and control of mode: on Action the plot moves; on Detail it stops and one thing gets specific, sensory detail; on Emotion it stops and the characters' inner life is explored."
+
+[skill]
+target = "specificity"
+mode = "prompt_response"
+level = 1
+objective = "Switch cleanly into the called mode each time: move the plot on Action, add specific sensory detail on Detail, and describe feelings on Emotion."
+
+[[move]]
+lines = [1, 1]
+say = "Say the story's title from the suggestion, then ask the user to start telling it."
+check = "question"
+one_idea = false
+
+[[move]]
+lines = [2, 999]
+say = "Say only the word {clue}, as an excited call."
+check = "one_word"
+answers_user = false

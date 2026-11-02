@@ -214,7 +214,11 @@ async fn drill_game(
                 writeln!(text, "**USER:** {line}{mark}\n")?;
                 let said_last = last_line
                     .as_deref()
-                    .is_some_and(|l| games::says_line(&line, l));
+                    .is_some_and(|l| games::says_line(&line, l))
+                    || game
+                        .end_phrase
+                        .as_deref()
+                        .is_some_and(|p| games::ends_with_phrase(&line, p));
                 transcript.push(line_of(Speaker::Player, line, broke));
                 if said_last {
                     writeln!(text, "*The user said the last line: scene over.*\n")?;

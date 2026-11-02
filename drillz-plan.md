@@ -1,10 +1,15 @@
 # Skillz Drillz — Revised Implementation Instructions
 
-> **Status (2026-10-30):** first release built, not yet voice-tested. Done: `[skill]` table in
-> game TOML, prompt_response mode, the Skillz Drillz tab, the coach's drill assessment, and four
-> level-1 drills: `who-are-we`, `where-are-we`, `what-are-we-doing` (separate drills, replacing
-> item 1 "Three Things in Three Lines" at the user's request) and `first-second-third-idea`.
-> Next: voice test (see Testing), then "After the first release" in order. See README "Status".
+> **Status (2026-11-02):** built: `[skill]` table, Skillz Drillz (now the top section of the Play
+> page, one card per drill, levels on the drill's page), the coach's drill assessment, secret
+> card drills (level 1) and partner-starts drills (level 2) for Who, Where and What; One Word POV
+> (level 3, topic card); First, Second, Third Idea; Good, Bad, Weird Advice; Yes/No Story;
+> Weirdos (two levels); Action, Detail, Emotion and Paint the Picture (Make It More Specific).
+> Agreed 2026-11-02: drills are quick reps of one skill, levelled (1 show it with a card, you
+> start; 2 the partner starts, you react; 3 invent from a topic card; 4 who+where+what in one
+> line; 5 under pressure); no timers; no drill has the partner play badly on purpose. Still to
+> build: Heighten the Pattern, Don't Lose the Thread, Three-Line to Full Scene. See README
+> "Skillz Drillz".
 
 Build Skillz Drillz as a new tab in the existing improv-coach application.
 

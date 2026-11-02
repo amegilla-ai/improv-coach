@@ -1,4 +1,5 @@
 name = "Alphabet Scene"
+summary = "Each line takes the next letter"
 description = "Each line starts with the next letter of the alphabet, A to Z. The scene still has to make sense."
 how_to_play = "You start with a line beginning with A. Each line after that starts with the next letter of the alphabet, through to Z. The scene still has to make sense: the letter is a constraint, not the point."
 minutes = 4

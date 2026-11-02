@@ -1,4 +1,5 @@
 name = "Questions Only"
+summary = "Every line must be a question"
 description = "Play a scene where every line has to be a question. If you hesitate or make a statement, you're out."
 how_to_play = "Your partner opens. Every line has to be a question that moves the scene on. If you hesitate or make a statement, you're out (your partner will call it)."
 minutes = 3

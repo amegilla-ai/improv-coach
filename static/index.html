@@ -8,10 +8,12 @@
 </head>
 <body>
   <header class="top">
-    <h1>Improv Coach</h1>
+    <div class="brand">
+      <h1>Improv Coach</h1>
+      <p class="tagline">Pick a drill or a game, then play it out loud. Your partner answers by voice; when it ends, the coach gives you notes.</p>
+    </div>
     <nav>
       <button class="tab active" data-view="play">Play</button>
-      <button class="tab" data-view="skillz">Skillz Drillz</button>
       <button class="tab" data-view="characters">Characters</button>
       <button class="tab" data-view="history">History</button>
     </nav>
@@ -21,15 +23,26 @@
     <!-- Pick a game -->
     <section id="view-play" class="view">
       <div id="picker">
-        <p class="lede">Pick a game, then play the scene out loud. Your partner answers by voice; when the scene ends, the coach gives you notes.</p>
-        <div id="games" class="games"></div>
+        <!-- Skillz Drillz: drills by skill, with recent scores -->
+        <section class="picker-section">
+          <h2>Skillz Drillz</h2>
+          <p class="hint">Quick drills that each train one skill. The coach scores the skill from 1 to 5 and says whether to go up a level.</p>
+          <div id="skills" class="games"></div>
+        </section>
+        <section class="picker-section">
+          <h2>Games</h2>
+          <p class="hint">Longer scenes with a rule or a twist.</p>
+          <div id="games" class="games"></div>
+        </section>
       </div>
 
       <!-- Game brief + scene -->
       <div id="stage" hidden>
         <button id="back" class="link">&larr; All games</button>
         <div class="brief">
+          <img id="game-img" class="brief-img" alt="" hidden>
           <h2 id="game-name"></h2>
+          <div id="levels" class="drill-levels" hidden></div>
           <p id="game-how"></p>
           <p class="suggestion">Suggestion: <strong id="suggestion">appears when the scene starts</strong></p>
         </div>
@@ -46,6 +59,7 @@
 
         <div class="controls">
           <label class="check"><input type="checkbox" id="barge"> Let me interrupt the partner <span class="hint">(use headphones, or speakers with good echo cancellation)</span></label>
+          <label class="check" id="listen-row"><input type="checkbox" id="listen"> Listen only <span class="hint">(play by ear: the lines appear when the scene ends; secret cards are read out, tap one to see it)</span></label>
           <button id="start" class="primary">Start scene</button>
           <button id="end" class="danger" hidden>End scene</button>
         </div>
@@ -60,15 +74,10 @@
         <ol id="transcript" class="transcript"></ol>
         <p id="error" class="error" hidden></p>
         <div id="rate" hidden></div>
+        <p id="download" class="hint" hidden></p>
 
         <div id="report" class="report" hidden></div>
       </div>
-    </section>
-
-    <!-- Skillz Drillz: drills by skill, with recent scores -->
-    <section id="view-skillz" class="view" hidden>
-      <p class="lede">Drills that each train one skill. The coach scores the skill from 1 to 5 and says whether to go up a level.</p>
-      <div id="skills" class="skills"></div>
     </section>
 
     <!-- Characters -->

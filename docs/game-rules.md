@@ -41,6 +41,7 @@ then ask your question. Ask one question that responds to what was just said and
 |---|---|
 | `goal` | What the game is, in a sentence or two. Orientation, not per-line instructions. |
 | `coach_focus` | The skill the game trains and what good looks like, for the coach (not the partner) |
+| `source` | Where the game comes from, when it is someone else's; shown on its card, not sent to the partner or the coach |
 | `[[move]] say` | What the next line must do. One or two sentences. |
 | `[[move]] check` | `question`, `statement`, `letter`, `one_word` or `spoken` (no bracketed actions), verified by code |
 | `[[move]] starts_with` | Words the line must open with, e.g. `"Yes, and"` (verified, and repaired by adding them) |
@@ -51,11 +52,15 @@ then ask your question. Ask one question that responds to what was just said and
 | `[drill] breaks` | Rule-breaking lines `improv-coach drill` slips in to test `[player]` |
 | `[[lean]]` | The same as `[[move]]`, used instead in lean mode (Claude brains): the roles stated once, left to the model to apply by reading the conversation. Only where a move is picked by line number (Gift Exchange, Status Swap). |
 | `one_idea` (on a move) | `false` leaves the "one breath" length note off a move that must fit several things in one line |
+| `answers_user` (on a move) | `false`: the note does not quote the player's line, so the partner does not answer it (drills of separate one-line scenes, where the partner just opens the next one) |
 | `clues` | A list code picks from, in turn, for `{clue}` in a move (Gift Exchange: what the partner's gift feels like) |
 | `cue_restarts` | Each host cue restarts the scene: the partner sees only the lines since the latest cue (One Thing Changes) |
 | `end_on_last_line` | The scene ends when you say the suggestion's last line (First Line, Last Line; matched on 80% of its words, in order) |
+| `end_phrase` | The scene ends when one of your lines ends with this phrase (Yes/No Story: "The end"; case and punctuation ignored) |
 | `max_lines` | The scene ends after this many lines (yours and the partner's; a partner line finishes playing first) |
-| `[skill]` | Makes the game a Skillz Drillz drill: `target` (`initiation`, `idea_generation`, `building`, `specificity`, `escalation`, `listening`), `mode` (`scene`, or `prompt_response`: the partner sets challenges and the note says "acknowledge it, without adding to it or judging it" instead of "answer one detail"), `level` (1-4) and `objective` (one sentence; the coach scores 1-5 against it). `prompt_response` drills need `partner_starts = true` and are listed only on the Skillz Drillz tab. |
+| `ingredients` | Categories from `data/scene-ingredients.json` (`relationship`, `location`, `activity`, `problem`, `feeling`, `topic`) to build the suggestion from: code picks one at random from each and the LLM writes a suggestion that shows them all. Without it, a random `topic` and a "playful" suggestion. A drill must not draw on the thing it practises (Where Are We? has no `location`). Check with `cargo run --release -- suggest <game>`. |
+| `card` | Secret card drill: an ingredient category. The thread shows the player a random one (e.g. a location) to get across without naming it; the partner never sees it. Without `partner_starts`, the player starts each scene and the next card appears once the partner has answered; with it, before the partner's next opener. No suggestion is announced or invented. The cards are saved in the session and the coach fills in one row per card (came across? named it?). |
+| `[skill]` | Makes the game a Skillz Drillz drill: `target` (`initiation`, `idea_generation`, `building`, `specificity`, `escalation`, `listening`), `mode` (`scene`, or `prompt_response`: the partner sets challenges and the note says "acknowledge it, without adding to it or judging it" instead of "answer one detail"), `level` (1-5) and `objective` (one sentence; the coach scores 1-5 against it); optional `family` (drills with the same family are the levels of one drill: one card in Skillz Drillz, a button per level on the drill's page, the coach's last advice picks the level the card opens) and `step` (the level button's label). `prompt_response` drills need `partner_starts = true`. Every drill is listed in Skillz Drillz, not with the games. |
 
 Moves without `lines` take turns in file order (Gift Exchange: receive, give, receive...). Moves
 with `lines` are phases (Status Swap: hold, shift, flip). A game with no moves uses

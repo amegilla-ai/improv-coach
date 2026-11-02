@@ -15,6 +15,7 @@ mod selfplay;
 mod stats;
 mod store;
 mod stt;
+mod suggest;
 mod text;
 mod trace;
 mod tts;
@@ -124,12 +125,24 @@ async fn main() -> Result<()> {
     if args.first().is_some_and(|a| a == "judge") {
         return judge::run_cli(&root, &args[1..]).await;
     }
+    if args.first().is_some_and(|a| a == "coach-compare") {
+        return coach::compare_cli(&root, &appdata_dir(), services_from_env(), &args[1..]).await;
+    }
+    if args.first().is_some_and(|a| a == "suggest") {
+        return suggest::run_cli(&root, services_from_env(), &args[1..]).await;
+    }
     if args.first().is_some_and(|a| a == "selfplay") {
         return selfplay::run(&root, services_from_env(), &args[1..]).await;
     }
+    let images = root.join(GAME_IMAGES);
     let games = games::load_all(&root.join("games"))?
         .into_iter()
-        .map(Arc::new)
+        .map(|mut g| {
+            if images.join(format!("{}.webp", g.id)).exists() {
+                g.image = Some(format!("/images/games/{}.webp", g.id));
+            }
+            Arc::new(g)
+        })
         .collect();
     let appdata = appdata_dir();
 
@@ -207,6 +220,7 @@ async fn main() -> Result<()> {
             "/style.css",
             get(|| async { static_file("text/css", include_str!("../static/style.css")) }),
         )
+        .route("/images/games/{file}", get(game_image))
         .route("/api/games", get(list_games))
         .route("/api/partners", get(partners))
         .route(
@@ -222,8 +236,10 @@ async fn main() -> Result<()> {
         .route("/api/sessions/{id}", get(get_session))
         .route("/api/sessions/{id}/coach", post(coach_session))
         .route("/api/sessions/{id}/trace", get(get_trace))
+        .route("/api/sessions/{id}/export", get(export_session))
         .route("/api/sessions/{id}/rating", post(rate_session))
         .route("/api/ratings", get(ratings))
+        .route("/api/cards/bad", get(bad_cards).post(mark_card))
         .route("/ws/scene", get(scene_ws))
         .route("/api/client-log", post(client_log))
         .with_state(state);
@@ -250,6 +266,26 @@ fn static_file(content_type: &'static str, body: &'static str) -> Response {
 
 fn err(status: StatusCode, msg: impl ToString) -> Response {
     (status, Json(serde_json::json!({"error": msg.to_string()}))).into_response()
+}
+
+/// Card images, one per game id (made by scripts/game_images.py from ComfyUI renders).
+const GAME_IMAGES: &str = "static/images/games";
+
+/// A game's card image, read from disk so a replaced image shows without a rebuild.
+async fn game_image(Path(file): Path<String>) -> Response {
+    let id = file.strip_suffix(".webp").unwrap_or_default();
+    if id.is_empty() || !id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
+        return err(StatusCode::NOT_FOUND, "no such image");
+    }
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(GAME_IMAGES).join(&file);
+    match std::fs::read(path) {
+        Ok(bytes) => (
+            [(header::CONTENT_TYPE, "image/webp"), (header::CACHE_CONTROL, "no-cache")],
+            bytes,
+        )
+            .into_response(),
+        Err(_) => err(StatusCode::NOT_FOUND, "no such image"),
+    }
 }
 
 async fn list_games(State(s): State<Arc<AppState>>) -> Json<Vec<Game>> {
@@ -317,9 +353,57 @@ async fn rate_session(
     }
 }
 
+#[derive(Deserialize)]
+struct CardBody {
+    card: String,
+    /// true gives the card a thumbs down, false takes it back.
+    bad: bool,
+}
+
+/// Secret cards given a thumbs down: never dealt again, and the list to prune the data from.
+async fn bad_cards(State(s): State<Arc<AppState>>) -> Response {
+    Json(s.store.bad_cards()).into_response()
+}
+
+async fn mark_card(State(s): State<Arc<AppState>>, Json(body): Json<CardBody>) -> Response {
+    match s.store.mark_card(body.card.trim(), body.bad) {
+        Ok(all) => Json(all).into_response(),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")),
+    }
+}
+
 /// Hearts and skulls per game id, for the game picker.
 async fn ratings(State(s): State<Arc<AppState>>) -> Response {
     Json(s.store.tally()).into_response()
+}
+
+/// The scene as a Markdown file to paste into any AI chat for judging.
+async fn export_session(State(s): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    let session = match s.store.load(&id) {
+        Ok(x) => x,
+        Err(e) => return err(StatusCode::NOT_FOUND, format!("{e:#}")),
+    };
+    let Some(game) = s.games.iter().find(|g| g.id == session.game_id) else {
+        return err(
+            StatusCode::NOT_FOUND,
+            "the game for this session no longer exists",
+        );
+    };
+    let name = format!("{}-{}.md", session.game_id, session.id);
+    (
+        [
+            (
+                header::CONTENT_TYPE,
+                "text/markdown; charset=utf-8".to_string(),
+            ),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{name}\""),
+            ),
+        ],
+        coach::export_for_judging(game, &session),
+    )
+        .into_response()
 }
 
 /// The scene's full text trace (one JSON event per line), for reading or downloading.
@@ -348,6 +432,12 @@ async fn coach_session(
     };
     if let Some(report) = &session.coach {
         return Json(with_stats(report, &session)).into_response();
+    }
+    if model == COACH_OFF {
+        return err(
+            StatusCode::BAD_REQUEST,
+            "the coach is off: use Download for judging, or pick a coach",
+        );
     }
     let Some(game) = s.games.iter().find(|g| g.id == session.game_id) else {
         return err(
@@ -415,7 +505,11 @@ const COACH_MODELS: &[(&str, &str)] = &[
     ("opus", "Opus 5.5: best notes"),
     ("sonnet", "Sonnet 5.5"),
     ("haiku", "Haiku 5.5: uses the least of your allowance"),
+    // no coaching runs (e.g. friends playing on this machine): the scene's Download for judging
+    // file is judged elsewhere
+    (COACH_OFF, "Off: download only, no coaching"),
 ];
+const COACH_OFF: &str = "off";
 
 async fn partners(State(s): State<Arc<AppState>>) -> Json<serde_json::Value> {
     let models: Vec<_> = COACH_MODELS
@@ -432,6 +526,7 @@ async fn partners(State(s): State<Arc<AppState>>) -> Json<serde_json::Value> {
         "coach_models": models,
         "brains": brains,
         "default_brain": s.default_brain,
+        "default_coach": s.coach_model,
     }))
 }
 
