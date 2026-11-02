@@ -45,6 +45,8 @@ for why the latency-related settings are what they are; re-measure before changi
 - One voice pipeline only (cascaded). Full-duplex PersonaPlex was considered and dropped
   2026-10-18: the user is happy with turn-taking.
 - ASCII only in source files. `cargo test` and `cargo clippy --all-targets -- -D warnings` before commit.
-- This is a fresh project; do not port code or games from the old `improvz` repo. Its
-  `docs/PROMPT_ARCHITECTURE.md` lessons (per-turn rules, code-side substitution) informed
-  docs/game-rules.md.
+- This is a fresh project; do not port code or games from the old `improvz` repo (archived on
+  GitHub 2026-11-02). Its `docs/PROMPT_ARCHITECTURE.md` lessons (per-turn rules, code-side
+  substitution) informed docs/game-rules.md; its game ideas, to rebuild fresh, are in
+  docs/ideas-from-improvz.md and its coaching criteria in docs/coaching-criteria.md (reference
+  only: the coach follows prompts/coach-rules.md).

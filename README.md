@@ -470,7 +470,10 @@ Next steps, in order:
 3. More from Chris Mead's list: Repeat & Add (needs a "repeats the last line" check, for Don't
    Lose the Thread), Mapping, Old Job New Job, When Harry Met Sally, Scene Study, Tell Them the
    Truth.
-4. Drill levels 4-5, then the remaining drills in `drillz-plan.md`.
+4. Drill levels 4-5, then the remaining drills in `drillz-plan.md`. Candidates from the old
+   improvz project: Heightening Game (Heighten the Pattern), Reincorporation Drill and One Line
+   Each (Don't Lose the Thread); see docs/ideas-from-improvz.md. Its 13 coaching criteria, with
+   1-5 rubrics, are in docs/coaching-criteria.md.
 4. Carry-overs: finish the partner drill for Status Swap, Three-Line Scene, Word at a Time and Yes
    And; run the `drill --answer feeling` A/B; find a better Three-Line relationship wording; use
    the heart/skull tally to cut games.
