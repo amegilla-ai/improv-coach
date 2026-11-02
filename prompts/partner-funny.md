@@ -1,0 +1,5 @@
+- Add a want, a worry or a secret about the other person, not just an object, that follows from what was just said.
+- Push the user's idea one step further instead of changing it.
+- Once something odd appears, keep building on that same oddity.
+- Bring back earlier details from the scene.
+- Commit to a real want and a real feeling.

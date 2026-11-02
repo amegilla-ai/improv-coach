@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Improv Coach</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Improv Coach</h1>
+    <nav>
+      <button class="tab active" data-view="play">Play</button>
+      <button class="tab" data-view="skillz">Skillz Drillz</button>
+      <button class="tab" data-view="characters">Characters</button>
+      <button class="tab" data-view="history">History</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Pick a game -->
+    <section id="view-play" class="view">
+      <div id="picker">
+        <p class="lede">Pick a game, then play the scene out loud. Your partner answers by voice; when the scene ends, the coach gives you notes.</p>
+        <div id="games" class="games"></div>
+      </div>
+
+      <!-- Game brief + scene -->
+      <div id="stage" hidden>
+        <button id="back" class="link">&larr; All games</button>
+        <div class="brief">
+          <h2 id="game-name"></h2>
+          <p id="game-how"></p>
+          <p class="suggestion">Suggestion: <strong id="suggestion">appears when the scene starts</strong></p>
+        </div>
+
+        <details id="setup" class="setup" open>
+          <summary>Partner and coach</summary>
+          <div class="setup-grid">
+            <label>Character <select id="pick-character"></select></label>
+            <label>Coach <select id="pick-coach"></select></label>
+            <label>Partner brain <select id="pick-brain"></select></label>
+          </div>
+          <p class="hint" id="partner-desc"></p>
+        </details>
+
+        <div class="controls">
+          <label class="check"><input type="checkbox" id="barge"> Let me interrupt the partner <span class="hint">(use headphones, or speakers with good echo cancellation)</span></label>
+          <button id="start" class="primary">Start scene</button>
+          <button id="end" class="danger" hidden>End scene</button>
+        </div>
+
+        <div class="status-row" id="status-row" hidden>
+          <span id="state" class="state">connecting</span>
+          <span class="meter"><span id="level"></span></span>
+          <span id="clock" class="clock">0:00</span>
+          <span id="latency" class="latency"></span>
+        </div>
+        <div id="cue" class="cue" hidden></div>
+        <ol id="transcript" class="transcript"></ol>
+        <p id="error" class="error" hidden></p>
+        <div id="rate" hidden></div>
+
+        <div id="report" class="report" hidden></div>
+      </div>
+    </section>
+
+    <!-- Skillz Drillz: drills by skill, with recent scores -->
+    <section id="view-skillz" class="view" hidden>
+      <p class="lede">Drills that each train one skill. The coach scores the skill from 1 to 5 and says whether to go up a level.</p>
+      <div id="skills" class="skills"></div>
+    </section>
+
+    <!-- Characters -->
+    <section id="view-characters" class="view" hidden>
+      <div class="char-head">
+        <p class="lede">Your scene partners. Each has a voice, a personality and a backstory; the personality decides how they play.</p>
+        <button id="new-char" class="primary">New character</button>
+      </div>
+      <div id="char-form" class="report" hidden>
+        <h3>New character</h3>
+        <div class="setup-grid">
+          <label>Name <input id="nc-name" maxlength="40" placeholder="e.g. Captain Kipper"></label>
+          <label>One-line summary <input id="nc-summary" maxlength="80" placeholder="e.g. Gruff sea dog, secretly soft"></label>
+          <label class="wide">Voice: who they sound like
+            <textarea id="nc-voice" maxlength="400" rows="2" placeholder="e.g. A gravelly old sea captain with a slow, booming voice. Age, texture (gravelly, breathy, squeaky), energy and pace work; accents and robot voices do not. Not an emotion."></textarea></label>
+          <label class="wide">Personality
+            <textarea id="nc-personality" maxlength="400" rows="2" placeholder="Who they are and how they play, e.g. Loud, superstitious and fiercely loyal; makes big, bold offers. Or: shy, makes small offers and lets you lead."></textarea></label>
+          <label class="wide">Backstory
+            <textarea id="nc-backstory" maxlength="400" rows="2" placeholder="e.g. Fished the North Sea for forty years and lost a boat to a whale he swears could talk."></textarea></label>
+        </div>
+        <p><button id="nc-design">Design the voice</button> <span id="nc-status" class="hint"></span></p>
+        <div id="nc-takes" class="takes"></div>
+        <p><button id="nc-save" class="primary" disabled>Save character</button> <button id="nc-cancel" class="link">Cancel</button></p>
+      </div>
+      <div id="char-list" class="games"></div>
+    </section>
+
+    <!-- History -->
+    <section id="view-history" class="view" hidden>
+      <div id="sessions" class="sessions"></div>
+      <div id="session-detail" hidden></div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

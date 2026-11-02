@@ -1,0 +1,87 @@
+# TTS services for improv-coach (docker compose up -d). Avoid running other heavy GPU jobs at the
+# same time: contention makes voice stutter (docs/benchmarks.md).
+# whisper-server (STT) runs natively from ~/AI/Apps/whisper.cpp; vLLM Gemma comes from
+# ~/Infrastructure/docker/vllm. scripts/services.sh starts everything in the right order.
+name: improv-coach
+services:
+  kokoro:
+    # Upstream multi-arch image; arm64 build uses torch 2.8.0+cu129 (Blackwell kernels). Model baked in.
+    image: ghcr.io/remsky/kokoro-fastapi-gpu:v0.9.0
+    container_name: improv-kokoro
+    restart: "no"
+    ports:
+      - "127.0.0.1:8880:8880"
+    environment:
+      - USE_GPU=true
+      - DOWNLOAD_MODEL=false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  qwen3-tts:
+    # mARTin-B78/dgx-spark-faster-qwen3-tts: torch backend (GGML CUDA crashes on GB10), cu130 wheels.
+    # Streaming VoiceClone with the 0.6B-Base model; per-request `instruct` sets the emotion.
+    # Reference voices (WAV + .reference.txt) live in AppData/voices; config holds voices.json + .pt caches.
+    image: martinb78/faster-qwen3-tts-dgx-spark:v6.15.0-streaming
+    container_name: improv-qwen3-tts
+    restart: "no"
+    ports:
+      - "127.0.0.1:8023:8000"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - EMBED_TAG=0.6b
+    volumes:
+      # Mount the whole HF hub dir: snapshot files link to repo blobs, which link on into hub/blobs/.
+      - ${HOME}/AI/Models/HuggingFace/hub:/hub:ro
+      - ${HOME}/AI/AppData/improv-coach/qwen3-tts-config:/config:rw
+      - ${HOME}/AI/AppData/improv-coach/voices:/voices:rw
+    command: >
+      /bin/bash -c "
+      python3 /config/generate_voices.py &&
+      python3 /config/run_server.py
+      --model /hub/models--Qwen--Qwen3-TTS-12Hz-0.6B-Base/snapshots/5d83992436eae1d760afd27aff78a71d676296fc
+      --voices /config/voices.json
+      --port 8000
+      --max-seq-len 2048
+      "
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  qwen3-voicedesign:
+    # Casting only (not part of a scene): designs voices from a text description for
+    # scripts/cast_voices.py. Start with: docker compose --profile casting up -d qwen3-voicedesign
+    image: martinb78/faster-qwen3-tts-dgx-spark:v6.15.0-streaming  # one image serves every backend
+    container_name: improv-qwen3-voicedesign
+    profiles: [casting]
+    restart: "no"
+    ports:
+      - "127.0.0.1:8021:8000"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    volumes:
+      - ${HOME}/AI/Models/HuggingFace/hub:/hub:ro
+      - ${HOME}/AI/AppData/improv-coach/qwen3-tts-config:/config:rw
+    command: >
+      /bin/bash -c "
+      python3 /config/run_voicedesign_server.py
+      --model /hub/models--Qwen--Qwen3-TTS-12Hz-1.7B-VoiceDesign/snapshots/5ecdb67327fd37bb2e042aab12ff7391903235d3
+      --voices /config/voicedesign_voices.json
+      --port 8000
+      --max-seq-len 2048
+      "
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

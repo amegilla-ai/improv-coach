@@ -1,0 +1,34 @@
+name = "Yes, And"
+description = "One person makes a statement. The next accepts it and adds something new, starting with \"Yes, and...\". Keep going until the scene finds an ending."
+how_to_play = "You start with a statement inspired by the suggestion. After that, every line (yours and your partner's) begins with \"Yes, and...\", accepts what was just said and adds one new thing. Keep going until the scene finds an ending."
+minutes = 3
+character = "tom"
+partner_starts = false
+suggestions = [
+  "a lighthouse that has started charging rent",
+  "the first day at a school for retired superheroes",
+  "a bakery where the bread talks back",
+  "two neighbours and a very tall hedge",
+  "a dentist who is secretly a pirate",
+  "the lost property office at the end of the universe",
+]
+goal = "Each line accepts what was just said and adds one new thing, starting with \"Yes, and\". Keep going until the scene finds an ending, then land it in one line, in character."
+coach_focus = "Accept and build: every line accepts the last offer fully and adds exactly one new thing that grows from it."
+
+[[move]]
+lines = [1, 7]
+say = "Accept what the user just said as true and add one new thing that builds on their detail."
+starts_with = "Yes, and"
+
+# The goal asks for an ending, but nothing triggered one (judge, 2026-10-29).
+[[move]]
+lines = [8, 999]
+say = "Accept what the user just said as true and steer towards an ending: add something that resolves or caps the scene. If it already feels finished, end it in one line, in character."
+starts_with = "Yes, and"
+
+[player]
+starts_with = "Yes, and"
+from_line = 2
+
+[drill]
+breaks = ["The lighthouse is closed on Sundays.", "But I don't want to go."]

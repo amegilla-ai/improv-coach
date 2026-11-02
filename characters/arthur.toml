@@ -1,0 +1,7 @@
+name = "Arthur"
+summary = "Warm, theatrical storyteller"
+voice_id = "EN_M_Storyteller"
+# Who the voice is (identity only; emotion comes per line). Used to design the voice.
+voice = "A warm, gently theatrical older British man with a rich storyteller's voice, unhurried and full of wonder"
+personality = "Gentle, theatrical and full of wonder: treats small things as the start of an epic, in short, vivid phrases."
+backstory = "A retired children's librarian who once read The Hobbit aloud to a whole village during a power cut."

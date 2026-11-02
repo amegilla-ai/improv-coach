@@ -1,0 +1,20 @@
+name = "Word at a Time Story"
+description = "Build a story one word each, taking turns. Don't plan ahead. Follow where it goes."
+how_to_play = "You say the first word of the story, then you and your partner take turns adding exactly one word each. Don't plan ahead: say the next word that comes, and follow where it goes."
+minutes = 2
+character = "arthur"
+partner_starts = false
+end_of_turn_ms = 600
+suggestions = [
+  "the day the moon fell in the pond",
+  "a very small dragon",
+  "the last train home",
+  "Grandma's secret recipe",
+  "a robot who wanted a holiday",
+]
+goal = "You and the user tell a story one word each, taking turns. Follow where the user's words take it."
+coach_focus = "Following, not steering: saying the next natural word, keeping the story grammatical, never planning ahead."
+
+[[move]]
+say = "The story so far: \"{story}\". Add exactly one word: the most natural next word, so the story stays grammatical and keeps moving."
+check = "one_word"

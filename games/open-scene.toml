@@ -1,0 +1,38 @@
+name = "Open Two-Person Scene"
+description = "A straight two-person scene from a suggestion. Establish who, where and what you want early, then find the game of the scene."
+how_to_play = "Start from the suggestion. In your first few lines, establish character, relationship, objective and where you are. Then find what is unusual and play it."
+minutes = 4
+character = "maya"
+partner_starts = false
+suggestions = [
+  "a garden shed",
+  "inheritance",
+  "the night bus",
+  "a broken promise",
+  "a swimming pool at closing time",
+  "a family heirloom",
+]
+goal = "A straight two-person scene from the suggestion. Help establish who you are to each other, where you are and what you want; once something unusual appears, heighten it."
+coach_focus = "Scene foundations: establishing who you are to each other, where you are and what you want early, then finding the unusual thing and heightening it."
+
+# Early: who you are to each other. Later the moves take turns, so the partner's lines vary
+# (the judge found every reply became "the thing fails", 2026-10-29).
+[[move]]
+lines = [1, 3]
+say = "If the user has already said who you are to each other, keep exactly that. If not, make it clear through what you say (\"our shop\", \"since school\"). Add one thing you want."
+
+[[move]]
+lines = [4, 999]
+say = "Say how you feel about it, and why."
+
+[[move]]
+lines = [4, 999]
+say = "Say what it means for the two of you."
+
+[[move]]
+lines = [4, 999]
+say = "Do something about it, and say what you do."
+
+[[move]]
+lines = [4, 999]
+say = "If something unusual has come up, take it one step further."

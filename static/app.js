@@ -1,0 +1,737 @@
+// Improv Coach browser client: game picker, mic capture, partner playback, transcript, coaching.
+
+const $ = (id) => document.getElementById(id);
+const STATE_LABELS = {
+  announcing: 'Host announcing the scene...',
+  your_start: 'You start: say the first line',
+  listening: 'Your turn: speak now',
+  user_speaking: 'You are speaking',
+  thinking: 'Partner thinking',
+  partner_speaking: 'Partner speaking',
+};
+let currentState = '';
+
+let games = [];
+let game = null;
+let scene = null; // { ws, ctx, stream, capture, playback, timer, started, latencies }
+
+// ---------------------------------------------------------------- views
+
+document.querySelectorAll('.tab').forEach((b) =>
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === b));
+    document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== `view-${b.dataset.view}`));
+    if (b.dataset.view === 'history') loadHistory();
+    if (b.dataset.view === 'characters') loadCharacters();
+    if (b.dataset.view === 'skillz') loadSkillz();
+  }),
+);
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+async function loadGames() {
+  games = await (await fetch('/api/games')).json();
+  let tally = {};
+  try {
+    tally = await (await fetch('/api/ratings')).json();
+  } catch {}
+  $('games').innerHTML = games
+    .map((g, i) => [g, i])
+    .filter(([g]) => !(g.skill && g.skill.mode === 'prompt_response')) // those are on Skillz Drillz only
+    .map(
+      ([g, i]) => `<button class="game" data-i="${i}">
+        <h3>${esc(g.name)}</h3><p>${esc(g.description)}</p>
+        <div class="tags"><span>${g.minutes} min</span><span>with ${esc(charName(g.character))}</span>
+        ${g.partner_starts ? '<span>partner starts</span>' : ''}${tallyTag(tally[g.id])}</div></button>`,
+    )
+    .join('');
+  document.querySelectorAll('#games .game').forEach((b) => b.addEventListener('click', () => pickGame(games[+b.dataset.i])));
+}
+
+function pickGame(g) {
+  game = g;
+  $('picker').hidden = true;
+  $('stage').hidden = false;
+  $('game-name').textContent = g.name;
+  $('game-how').textContent = g.how_to_play;
+  $('suggestion').textContent = 'appears when the scene starts';
+  const def = $('pick-character').querySelector('option[value=""]');
+  if (def) def.textContent = `Game default (${charName(g.character)})`;
+  describePicks();
+  resetScene();
+}
+
+$('back').addEventListener('click', () => {
+  if (scene) endScene();
+  $('stage').hidden = true;
+  $('picker').hidden = false;
+  loadGames(); // fresh heart/skull counts
+});
+
+// ---------------------------------------------------------------- keep or cut a game
+
+const HEART = '\u2764\uFE0F';
+const SKULL = '\u{1F480}';
+const RATING_ICON = { heart: HEART, skull: SKULL };
+
+function tallyTag(t) {
+  if (!t || (!t.heart && !t.skull)) return '';
+  return `<span class="tally">${HEART} ${t.heart} ${SKULL} ${t.skull}</span>`;
+}
+
+// Heart (keep this game) or skull (cut it), one vote per scene; clicking the chosen one again takes it back.
+function renderRating(el, id, current) {
+  el.hidden = false;
+  el.className = 'rate';
+  el.innerHTML = `<span>Keep this game?</span>
+    ${['heart', 'skull']
+      .map((r) => `<button class="rate-btn${current === r ? ' chosen' : ''}" data-r="${r}"
+        title="${r === 'heart' ? 'Keep it' : 'Cut it'}">${RATING_ICON[r]}</button>`)
+      .join('')}`;
+  el.querySelectorAll('.rate-btn').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const rating = current === b.dataset.r ? null : b.dataset.r;
+      const r = await fetch(`/api/sessions/${encodeURIComponent(id)}/rating`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating }),
+      });
+      if (r.ok) renderRating(el, id, rating);
+    }),
+  );
+}
+
+function resetScene() {
+  $('rate').hidden = true;
+  $('rate').innerHTML = '';
+  $('transcript').innerHTML = '';
+  $('report').hidden = true;
+  $('report').innerHTML = '';
+  $('error').hidden = true;
+  $('cue').hidden = true;
+  $('status-row').hidden = true;
+  $('latency').textContent = '';
+  $('start').hidden = false;
+  $('start').disabled = false;
+  $('end').hidden = true;
+  try {
+    $('barge').checked = localStorage.getItem('barge') === '1';
+  } catch {}
+}
+
+$('barge').addEventListener('change', () => {
+  try {
+    localStorage.setItem('barge', $('barge').checked ? '1' : '0');
+  } catch {}
+});
+
+// ---------------------------------------------------------------- scene
+
+$('start').addEventListener('click', startScene);
+$('end').addEventListener('click', endScene);
+
+async function startScene() {
+  resetScene();
+  $('start').disabled = true;
+  setSetupLocked(true);
+  // Create the AudioContext synchronously inside the click: Chrome starts a context made after an
+  // await (e.g. the microphone prompt) "suspended", and a suspended context neither plays nor records.
+  const ctx = new AudioContext();
+  log(`start clicked: game=${game.id} audio=${ctx.state}`);
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+    });
+  } catch (e) {
+    log(`microphone failed: ${e.name}: ${e.message}`);
+    showError(`Microphone not available: ${e.message}. Over Tailscale the page must be served over HTTPS.`);
+    ctx.close();
+    $('start').disabled = false;
+    return;
+  }
+  const track = stream.getAudioTracks()[0];
+  log(`microphone ok: ${track && track.label}`);
+  await ctx.resume();
+  log(`audio context ${ctx.state} at ${ctx.sampleRate} Hz`);
+  if (ctx.state !== 'running') {
+    showError('The browser has not started audio. Click anywhere on the page, then press Start again.');
+  }
+  await ctx.audioWorklet.addModule('/audio-worklets.js');
+  const capture = new AudioWorkletNode(ctx, 'capture');
+  const playback = new AudioWorkletNode(ctx, 'playback', { outputChannelCount: [2] });
+  ctx.createMediaStreamSource(stream).connect(capture);
+  playback.connect(ctx.destination);
+
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(
+    `${proto}://${location.host}/ws/scene?game=${encodeURIComponent(game.id)}&barge_in=${$('barge').checked}${partnerQuery()}`,
+  );
+  ws.binaryType = 'arraybuffer';
+  scene = { ws, ctx, stream, capture, playback, timer: null, started: Date.now(), latencies: [] };
+
+  capture.port.onmessage = (e) => {
+    if (e.data.pcm && ws.readyState === WebSocket.OPEN) ws.send(e.data.pcm);
+    if (e.data.level !== undefined) $('level').style.width = `${Math.min(100, e.data.level * 400)}%`;
+  };
+  playback.port.onmessage = (e) => {
+    log(`playback ${e.data.playing ? 'started' : 'finished'} (audio ${ctx.state})`);
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'playback', playing: e.data.playing }));
+    // when audio finishes it is the player's turn (keep the stronger "you start" prompt if shown)
+    if (!e.data.playing && currentState !== 'your_start') setState('listening');
+  };
+
+  ws.onopen = () => {
+    log('scene connected');
+    $('start').hidden = true;
+    $('end').hidden = false;
+    $('status-row').hidden = false;
+    scene.timer = setInterval(tick, 500);
+  };
+  ws.onmessage = (e) => {
+    if (e.data instanceof ArrayBuffer) {
+      playback.port.postMessage(e.data, [e.data]);
+      return;
+    }
+    onServer(JSON.parse(e.data));
+  };
+  ws.onclose = () => stopAudio();
+  // A scene the server ended (last line said, line limit) closes while the mic is still sending,
+  // which the browser reports as an error: only a connection lost mid-scene is one.
+  ws.onerror = () => {
+    if (scene && !scene.ended) showError('Lost the connection to the server.');
+    else log('connection closed after the scene ended');
+  };
+}
+
+// Mirror page progress and errors into the server log (logs/server.log) for troubleshooting.
+function log(msg) {
+  fetch('/api/client-log', { method: 'POST', body: msg }).catch(() => {});
+}
+window.addEventListener('error', (e) => log(`page error: ${e.message} at ${e.filename}:${e.lineno}`));
+window.addEventListener('unhandledrejection', (e) => log(`page error: ${e.reason}`));
+
+function tick() {
+  if (!scene) return;
+  const left = Math.max(0, game.minutes * 60 - Math.floor((Date.now() - scene.started) / 1000));
+  $('clock').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`;
+}
+
+function endScene() {
+  if (!scene) return;
+  if (scene.ws.readyState === WebSocket.OPEN) scene.ws.send(JSON.stringify({ type: 'end' }));
+  else stopAudio();
+  $('end').disabled = true;
+}
+
+function stopAudio() {
+  if (!scene) return;
+  clearInterval(scene.timer);
+  scene.stream.getTracks().forEach((t) => t.stop());
+  scene.ctx.close();
+  scene = null;
+  $('end').hidden = true;
+  $('end').disabled = false;
+  $('start').hidden = false;
+  $('start').disabled = false;
+  $('start').textContent = 'Play again';
+  setSetupLocked(false);
+  setState('ended');
+}
+
+function setState(s) {
+  currentState = s;
+  const el = $('state');
+  el.className = `state ${s}`;
+  el.textContent = STATE_LABELS[s] || (s === 'ended' ? 'Scene over' : s);
+}
+
+function onServer(m) {
+  switch (m.type) {
+    case 'setup':
+      $('suggestion').textContent = m.suggestion;
+      break;
+    case 'state':
+      setState(m.state);
+      break;
+    case 'line':
+      renderLine(m);
+      break;
+    case 'cue':
+      $('cue').hidden = false;
+      $('cue').textContent = `${m.label}: ${m.text}`;
+      break;
+    case 'flush':
+      scene && scene.playback.port.postMessage('flush');
+      break;
+    case 'retract': {
+      // a partner reply that was cancelled before it was heard
+      const li = document.querySelector(`#transcript li[data-i="${m.index}"]`);
+      if (li) li.remove();
+      break;
+    }
+    case 'metrics':
+      if (m.metrics.to_first_audio_ms != null && scene) {
+        scene.latencies.push(m.metrics.to_first_audio_ms);
+        const avg = Math.round(scene.latencies.reduce((a, b) => a + b, 0) / scene.latencies.length);
+        $('latency').textContent = `reply ${m.metrics.to_first_audio_ms} ms (avg ${avg})`;
+      }
+      break;
+    case 'error':
+      showError(m.message);
+      break;
+    case 'ended':
+      if (scene) scene.ended = true;
+      if (m.session_id) {
+        renderRating($('rate'), m.session_id, null);
+        requestCoaching(m.session_id);
+      }
+      break;
+  }
+}
+
+function renderLine(m) {
+  let li = document.querySelector(`#transcript li[data-i="${m.index}"]`);
+  if (!li) {
+    li = document.createElement('li');
+    li.dataset.i = m.index;
+    $('transcript').appendChild(li);
+  }
+  li.className = `${m.speaker}${m.interrupted ? ' interrupted' : ''}`;
+  const who = { player: 'You', partner: 'Partner', host: 'Host' }[m.speaker];
+  li.innerHTML = `<span class="who">${who}</span>${esc(m.text)}${brokeRule(m)}`;
+  li.scrollIntoView({ block: 'nearest' });
+}
+
+// The game's rule, checked by the server on what it heard (e.g. "not a question").
+function brokeRule(l) {
+  return l.broke_rule ? ` <span class="broke">rule: ${esc(l.broke_rule)}</span>` : '';
+}
+
+function showError(msg) {
+  log(`shown error: ${msg}`);
+  $('error').hidden = false;
+  $('error').textContent = msg;
+}
+
+// ---------------------------------------------------------------- coaching
+
+async function requestCoaching(id, target = $('report')) {
+  target.hidden = false;
+  target.innerHTML = '<p class="lede">The coach is watching the tape...</p>';
+  const model = $('pick-coach').value;
+  const r = await fetch(`/api/sessions/${encodeURIComponent(id)}/coach?model=${encodeURIComponent(model)}`, {
+    method: 'POST',
+  });
+  const body = await r.json();
+  if (!r.ok) {
+    target.innerHTML = `<p class="error">${esc(body.error)}</p>
+      <button class="retry">Try again</button>`;
+    target.querySelector('.retry').addEventListener('click', () => requestCoaching(id, target));
+    return;
+  }
+  target.innerHTML = renderReport(body);
+  wireReport(target);
+}
+
+const CHECKS = [
+  ['accepted', 'Accepted the offer'],
+  ['added', 'Added something'],
+  ['specific', 'Was specific'],
+  ['playful', 'Stayed playful'],
+];
+const VERDICT = { yes: '&#10003; yes', partly: '~ partly', no: '&#10007; no' };
+
+function renderReport(r) {
+  const rows = CHECKS.map(([key, label]) => {
+    const c = r.checks[key];
+    return `<span>${label}</span><span class="verdict ${c.verdict}">${VERDICT[c.verdict]}</span><q>${esc(c.quote)}</q>`;
+  }).join('');
+  return `${renderDrill(r.drill)}<h3>Coach</h3><div class="checks">${rows}</div>
+    <p><strong>Worked:</strong> ${esc(r.worked)}</p>
+    <p><strong>Try next:</strong> ${esc(r.try_next)}</p>${renderMore(r)}`;
+}
+
+const MOMENT = { worked: 'Worked', missed: 'Missed', dropped: 'Dropped' };
+
+// "More from the coach": the detail section (reports made before it existed only show numbers).
+function renderMore(r) {
+  const parts = [];
+  if (r.focus) {
+    parts.push(`<h4>This game's skill <span class="verdict ${r.focus.verdict}">${VERDICT[r.focus.verdict]}</span></h4>
+      <p><q>${esc(r.focus.quote)}</q> ${esc(r.focus.why)}</p>`);
+  }
+  if (r.moments && r.moments.length) {
+    const items = r.moments
+      .map((m) => `<li><strong>${MOMENT[m.kind] || esc(m.kind)}:</strong> <q>${esc(m.quote)}</q> ${esc(m.note)}
+        ${m.stronger ? `<br><span class="stronger">Try: ${quoteLine(m.stronger)}</span>` : ''}</li>`)
+      .join('');
+    parts.push(`<h4>Key moments</h4><ul class="moments">${items}</ul>`);
+  }
+  if (r.shape) parts.push(`<h4>Scene shape</h4><p>${esc(r.shape)}</p>`);
+  if (r.stats) parts.push(`<h4>Numbers</h4>${renderStats(r.stats)}`);
+  if (r.progress) parts.push(`<h4>Progress</h4><p>${esc(r.progress)}</p>`);
+  if (r.next_game) {
+    const g = games.find((x) => x.id === r.next_game.game);
+    if (g) {
+      parts.push(`<h4>Play next</h4><p>${esc(r.next_game.why)}</p>
+        <button class="primary play-next" data-game="${esc(g.id)}">Play ${esc(g.name)}</button>`);
+    }
+  }
+  if (!parts.length) return '';
+  return `<details class="more"><summary>More from the coach</summary>${parts.join('')}</details>`;
+}
+
+// A suggested line in quotes, once: the coach sometimes quotes it already, sometimes adds a lead-in.
+function quoteLine(text) {
+  const t = text.trim();
+  const m = t.match(/^["\u201c](.*)["\u201d]$/s);
+  if (m && !/["\u201c\u201d]/.test(m[1])) return `<q>${esc(m[1])}</q>`;
+  return /["\u201c]/.test(t) ? esc(t) : `<q>${esc(t)}</q>`;
+}
+
+function renderStats(s) {
+  const rows = [
+    ['Your lines', s.your_lines],
+    ['Words per line', `${s.avg_words.toFixed(0)} on average, ${s.longest_words} at most`],
+    ['Rule breaks', s.rule_breaks],
+  ];
+  if (s.repeated_opening) rows.push(['Repeated opening', `"${s.repeated_opening[0]}..." on ${s.repeated_opening[1]} lines`]);
+  if (s.interruptions) rows.push(['Interruptions', s.interruptions]);
+  if (s.partner_reply_ms != null) rows.push(['Partner replied in', `${(s.partner_reply_ms / 1000).toFixed(1)} s`]);
+  return `<dl class="stats">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+}
+
+// Buttons inside a rendered report.
+function wireReport(el) {
+  el.querySelectorAll('.play-next').forEach((b) =>
+    b.addEventListener('click', () => {
+      const g = games.find((x) => x.id === b.dataset.game);
+      if (!g) return;
+      document.querySelector('.tab[data-view="play"]').click();
+      pickGame(g);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }),
+  );
+}
+
+// ---------------------------------------------------------------- Skillz Drillz
+
+const SKILLS = [
+  ['initiation', 'Scene initiation', 'Make who, where and what clear, fast.'],
+  ['idea_generation', 'Idea generation', 'Get past the first, obvious idea.'],
+  ['building', 'Building offers', 'Accept what you are given and add to it.'],
+  ['specificity', 'Specificity', 'Concrete names, objects and details.'],
+  ['escalation', 'Escalation', 'Heighten the idea you already have.'],
+  ['listening', 'Listening and continuity', 'Keep everything that was said in play.'],
+];
+const NEXT_LEVEL = { increase: 'go up a level', repeat: 'repeat this level', decrease: 'go down a level' };
+
+// The drill part of a coach report: the skill score and what to do next.
+function renderDrill(d) {
+  if (!d) return '';
+  const skill = (SKILLS.find(([id]) => id === d.skill) || [d.skill, d.skill])[1];
+  return `<div class="drill-score"><h3>${esc(skill)}: ${d.score}/5</h3>
+    <p><q>${esc(d.evidence)}</q></p>
+    <p><strong>Missed:</strong> <q>${esc(d.missed.quote)}</q> ${esc(d.missed.note)}</p>
+    <p><strong>Next time:</strong> ${esc(d.recommendation)} <span class="hint">(${NEXT_LEVEL[d.next] || esc(d.next)})</span></p></div>`;
+}
+
+async function loadSkillz() {
+  if (!games.length) await loadGames();
+  let rows = [];
+  try {
+    rows = await (await fetch('/api/sessions')).json();
+  } catch {}
+  $('skills').innerHTML = SKILLS.map(([id, label, what]) => {
+    const drills = games.map((g, i) => [g, i]).filter(([g]) => g.skill && g.skill.target === id);
+    const cards = drills
+      .map(([g, i]) => {
+        const done = rows.filter((r) => r.game_id === g.id && r.drill).slice(0, 5);
+        const scores = done.length
+          ? `<span>recent: ${done.map((r) => `<a href="#" class="drill-result" data-id="${esc(r.id)}">${r.drill.score}</a>`).join(' ')}</span>`
+          : '<span>not played yet</span>';
+        return `<div class="game drill-card"><h3>${esc(g.name)}</h3><p>${esc(g.skill.objective)}</p>
+          <div class="tags"><span>level ${g.skill.level}</span><span>${g.skill.mode === 'prompt_response' ? 'quick challenge' : 'scene'}</span>${scores}</div>
+          <button class="primary drill-start" data-i="${i}">Start</button></div>`;
+      })
+      .join('');
+    return `<section class="skill"><h2>${esc(label)}</h2><p class="hint">${esc(what)}</p>
+      <div class="games">${cards || '<p class="hint">No drills yet.</p>'}</div></section>`;
+  }).join('');
+  document.querySelectorAll('.drill-start').forEach((b) =>
+    b.addEventListener('click', () => {
+      document.querySelector('.tab[data-view="play"]').click();
+      pickGame(games[+b.dataset.i]);
+    }),
+  );
+  document.querySelectorAll('.drill-result').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelector('.tab[data-view="history"]').click();
+      showSession(a.dataset.id);
+    }),
+  );
+}
+
+// ---------------------------------------------------------------- history
+
+async function loadHistory() {
+  $('session-detail').hidden = true;
+  const rows = await (await fetch('/api/sessions')).json();
+  if (!rows.length) {
+    $('sessions').innerHTML = '<p class="lede">No scenes yet.</p>';
+    return;
+  }
+  $('sessions').innerHTML = rows
+    .map((s) => {
+      const yes = s.checks ? Object.values(s.checks).filter((c) => c.verdict === 'yes').length : null;
+      return `<button class="session-row" data-id="${esc(s.id)}"><span>${esc(s.game_name)}
+        <span class="meta">${new Date(s.started_at).toLocaleString()} &middot; ${s.lines} lines &middot; ${esc(s.backend)}</span></span>
+        <span class="meta">${s.rating ? RATING_ICON[s.rating] + ' ' : ''}${yes !== null ? `${yes}/4 checks` : 'not coached'}</span></button>`;
+    })
+    .join('');
+  document.querySelectorAll('.session-row').forEach((b) => b.addEventListener('click', () => showSession(b.dataset.id)));
+}
+
+async function showSession(id) {
+  const s = await (await fetch(`/api/sessions/${encodeURIComponent(id)}`)).json();
+  const d = $('session-detail');
+  d.hidden = false;
+  const lines = s.transcript
+    .map((l) => `<li class="${l.speaker}${l.interrupted ? ' interrupted' : ''}"><span class="who">${
+      { player: 'You', partner: 'Partner', host: 'Host' }[l.speaker]}</span>${esc(l.text)}${brokeRule(l)}</li>`)
+    .join('');
+  const lat = s.turns.map((t) => t.to_first_audio_ms).filter((x) => x != null);
+  const avg = lat.length ? Math.round(lat.reduce((a, b) => a + b, 0) / lat.length) : null;
+  d.innerHTML = `<h2>${esc(s.game_name)}</h2><p class="suggestion">Suggestion: ${esc(s.suggestion)}
+    ${avg ? ` &middot; avg reply ${avg} ms (+${s.end_of_turn_silence_ms} ms end-of-turn silence)` : ''}</p>
+    ${partnerSummary(s.partner, s)}
+    ${s.has_trace ? `<p class="hint"><a href="/api/sessions/${encodeURIComponent(s.id)}/trace" target="_blank">Full trace</a>: the prompt, each note, every reply the model wrote, and what the voice did</p>` : ''}
+    <div id="detail-rate"></div>
+    <ol class="transcript">${lines}</ol><div class="report" id="detail-report"></div>`;
+  renderRating($('detail-rate'), s.id, s.rating);
+  if (s.coach) {
+    $('detail-report').innerHTML = renderReport({ ...s.coach, stats: s.stats });
+    wireReport($('detail-report'));
+  } else {
+    $('detail-report').innerHTML = '<button class="primary">Get coaching</button>';
+    $('detail-report').querySelector('button').addEventListener('click', () => requestCoaching(id, $('detail-report')));
+  }
+  d.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ---------------------------------------------------------------- partner and coach choices
+
+let partnerOptions = { characters: [], coach_models: [], brains: [], default_brain: 'local' };
+const PICKS = { character: 'pick-character', coach: 'pick-coach', brain: 'pick-brain' };
+const opt = (value, label, title = '') => `<option value="${esc(value)}" title="${esc(title)}">${esc(label)}</option>`;
+
+function charName(id) {
+  const c = partnerOptions.characters.find((x) => x.id === id);
+  return c ? c.name : id || '';
+}
+
+async function loadPartners() {
+  partnerOptions = await (await fetch('/api/partners')).json();
+  fillCharacterPicker();
+  $('pick-coach').innerHTML = partnerOptions.coach_models.map((m) => opt(m.id, m.name)).join('');
+  $('pick-brain').innerHTML = partnerOptions.brains.map((b) => opt(b.id, b.name)).join('');
+  $('pick-brain').value = partnerOptions.default_brain;
+  // only worth showing when there is a choice (Claude needs CLAUDE_PARTNER_API_KEY in .env)
+  $('pick-brain').closest('label').hidden = partnerOptions.brains.length < 2;
+  for (const [key, id] of Object.entries(PICKS)) {
+    try {
+      const saved = localStorage.getItem(`pick-${key}`);
+      // a saved choice that is no longer offered (e.g. the key was removed) falls back to the default
+      if (saved !== null && [...$(id).options].some((o) => o.value === saved)) $(id).value = saved;
+    } catch {}
+    $(id).addEventListener('change', () => {
+      try {
+        localStorage.setItem(`pick-${key}`, $(id).value);
+      } catch {}
+      describePicks();
+    });
+  }
+  describePicks();
+  if (games.length) loadGames(); // refresh "with <character>" tags now that names are known
+}
+
+function fillCharacterPicker() {
+  const current = $('pick-character').value;
+  $('pick-character').innerHTML =
+    opt('', game ? `Game default (${charName(game.character)})` : 'Game default') +
+    partnerOptions.characters.map((c) => opt(c.id, `${c.name}: ${c.summary}`, c.personality)).join('');
+  $('pick-character').value = partnerOptions.characters.some((c) => c.id === current) ? current : '';
+}
+
+function describePicks() {
+  const id = $('pick-character').value || (game && game.character);
+  const c = partnerOptions.characters.find((x) => x.id === id);
+  $('partner-desc').textContent = c ? `${c.name}: ${c.personality}` : '';
+}
+
+function partnerQuery() {
+  const id = $('pick-character').value;
+  const brain = $('pick-brain').value;
+  return (id ? `&character=${encodeURIComponent(id)}` : '') + (brain ? `&brain=${encodeURIComponent(brain)}` : '');
+}
+
+function setSetupLocked(locked) {
+  $('pick-character').disabled = locked;
+  $('pick-brain').disabled = locked;
+}
+
+function partnerSummary(p, s = {}) {
+  const parts = [];
+  if (p && p.character) parts.push(`Partner: ${esc(charName(p.character))}`);
+  if (s.brain && s.brain !== 'local') {
+    const b = partnerOptions.brains.find((x) => x.id === s.brain);
+    let brain = `brain: ${esc(b ? b.name.split(' (')[0] : s.brain)}`;
+    if (s.partner_tokens) {
+      brain += ` (${s.partner_tokens.input.toLocaleString()} tokens in, ${s.partner_tokens.output.toLocaleString()} out`;
+      brain += s.partner_cost_usd != null ? `, about $${s.partner_cost_usd.toFixed(4)}` : '';
+      if (s.partner_tokens.fallbacks) brain += `, ${s.partner_tokens.fallbacks} lines written by local Gemma after a Claude error`;
+      brain += ')';
+    }
+    parts.push(brain);
+  }
+  return parts.length ? `<p class="suggestion">${parts.join(' &middot; ')}</p>` : '';
+}
+
+// ---------------------------------------------------------------- characters page
+
+async function loadCharacters() {
+  partnerOptions.characters = await (await fetch('/api/characters')).json();
+  fillCharacterPicker();
+  $('char-list').innerHTML = partnerOptions.characters
+    .map(
+      (c) => `<div class="game character">
+        <h3>${esc(c.name)} <span class="hint">${esc(c.summary)}</span></h3>
+        <p><strong>Voice:</strong> ${esc(c.voice)}</p>
+        <p><strong>Personality:</strong> ${esc(c.personality)}</p>
+        <p><strong>Backstory:</strong> ${esc(c.backstory)}</p>
+        <div class="tags"><span>${c.builtin ? 'built in' : 'yours'}</span></div>
+        <p><button class="play" data-src="/api/characters/${esc(c.id)}/sample">&#9654; Hear ${esc(c.name)}</button>
+        ${c.builtin ? '' : `<button class="link delete" data-id="${esc(c.id)}">Delete</button>`}</p>
+      </div>`,
+    )
+    .join('');
+  document.querySelectorAll('#char-list .play').forEach((b) => b.addEventListener('click', () => play(b.dataset.src)));
+  document.querySelectorAll('#char-list .delete').forEach((b) =>
+    b.addEventListener('click', async () => {
+      if (!confirm(`Delete ${charName(b.dataset.id)}?`)) return;
+      await fetch(`/api/characters/${encodeURIComponent(b.dataset.id)}`, { method: 'DELETE' });
+      loadCharacters();
+    }),
+  );
+}
+
+let player = null;
+function play(src) {
+  if (player) player.pause();
+  player = new Audio(src);
+  player.play();
+}
+
+let design = null; // { job, chosen }
+
+$('new-char').addEventListener('click', () => {
+  $('char-form').hidden = false;
+  $('nc-takes').innerHTML = '';
+  $('nc-status').textContent = '';
+  $('nc-save').disabled = true;
+  design = null;
+  $('nc-name').focus();
+});
+$('nc-cancel').addEventListener('click', () => ($('char-form').hidden = true));
+
+$('nc-design').addEventListener('click', async () => {
+  const voice = $('nc-voice').value.trim();
+  if (!voice) {
+    $('nc-status').textContent = 'Describe the voice first.';
+    return;
+  }
+  $('nc-design').disabled = true;
+  $('nc-save').disabled = true;
+  $('nc-takes').innerHTML = '';
+  $('nc-status').textContent = 'Starting the voice designer...';
+  const r = await fetch('/api/characters/design', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ voice }),
+  });
+  const body = await r.json();
+  if (!r.ok) {
+    $('nc-status').textContent = body.error;
+    $('nc-design').disabled = false;
+    return;
+  }
+  design = { job: body.job, chosen: null, takes: body.takes };
+  pollDesign();
+});
+
+async function pollDesign() {
+  const j = await (await fetch(`/api/characters/design/${design.job}`)).json();
+  const labels = {
+    starting: 'Starting the voice designer (about 30 seconds the first time)...',
+    designing: `Designing take ${Math.min(j.takes + 1, design.takes)} of ${design.takes}...`,
+    ready: 'Pick the take you like best, then save.',
+    failed: `Something went wrong: ${j.error}`,
+  };
+  $('nc-status').textContent = labels[j.state];
+  $('nc-takes').innerHTML = Array.from({ length: j.takes }, (_, i) => i + 1)
+    .map(
+      (n) => `<label class="take"><input type="radio" name="take" value="${n}" ${design.chosen === n ? 'checked' : ''}>
+        Take ${n} <button class="play" data-src="/api/characters/design/${design.job}/take/${n}">&#9654;</button></label>`,
+    )
+    .join('');
+  document.querySelectorAll('#nc-takes .play').forEach((b) =>
+    b.addEventListener('click', (e) => {
+      e.preventDefault();
+      play(b.dataset.src);
+    }),
+  );
+  document.querySelectorAll('#nc-takes input').forEach((r) =>
+    r.addEventListener('change', () => {
+      design.chosen = +r.value;
+      $('nc-save').disabled = false;
+    }),
+  );
+  if (j.state === 'starting' || j.state === 'designing') setTimeout(pollDesign, 1500);
+  else $('nc-design').disabled = false;
+}
+
+$('nc-save').addEventListener('click', async () => {
+  if (!design || !design.chosen) return;
+  const payload = {
+    name: $('nc-name').value,
+    summary: $('nc-summary').value,
+    voice: $('nc-voice').value,
+    personality: $('nc-personality').value,
+    backstory: $('nc-backstory').value,
+    job: design.job,
+    take: design.chosen,
+  };
+  $('nc-save').disabled = true;
+  $('nc-status').textContent = 'Saving...';
+  const r = await fetch('/api/characters', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const body = await r.json();
+  if (!r.ok) {
+    $('nc-status').textContent = body.error;
+    $('nc-save').disabled = false;
+    return;
+  }
+  $('char-form').hidden = true;
+  for (const id of ['nc-name', 'nc-summary', 'nc-voice', 'nc-personality', 'nc-backstory']) $(id).value = '';
+  loadCharacters();
+});
+
+loadPartners().catch((e) => showError(`Could not load partner options: ${e.message}`));
+loadGames().catch((e) => showError(`Could not load games: ${e.message}`));

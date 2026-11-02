@@ -1,0 +1,22 @@
+name = "One Thing Changes"
+description = "Repeat a short scene several times. Each time, change one detail, like the location, a relationship or a secret, and let everything else adapt."
+how_to_play = "Play a short scene. Each time the host calls a change, start the scene again from the top with that one detail changed, and let everything else adapt to it."
+minutes = 4
+character = "maya"
+partner_starts = false
+suggestions = [
+  "returning a library book that is very overdue",
+  "asking a neighbour to turn the music down",
+  "ordering breakfast in a cafe",
+  "a parent picking up a child from school",
+]
+cues = ["the location changes", "you are now siblings", "one of you is hiding a secret", "it is the middle of the night", "one of you is the other's boss", "it is happening in the past, in 1850", "one of you is about to leave forever"]
+cue_label = "change"
+cue_every_secs = 45
+# each change restarts the scene: the partner sees only the lines since the latest change
+cue_restarts = true
+goal = "A short scene. Whenever the host calls a change, restart the scene from its beginning with that one detail changed, and let everything else adapt to it."
+coach_focus = "Adaptability: restarting with the change and letting it reshape the relationship and choices, not just swapping one word."
+
+[[move]]
+say = "Keep the scene's characters, place and story, except the one detail the host changed; show what that change does to how you answer the user."

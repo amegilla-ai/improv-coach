@@ -1,0 +1,40 @@
+name = "First, Second, Third Idea"
+description = "Hear a situation and give three different ideas about it, one at a time. Trains getting past your first, obvious idea."
+how_to_play = "Your partner gives you a situation and asks for an idea about what is going on. Give your first idea, then a second one that is different, then a third that is different again. Say each one straight away, out loud, without stopping to plan."
+minutes = 2
+character = "diane"
+partner_starts = true
+# the partner's three asks and the user's three ideas
+max_lines = 6
+suggestions = [
+  "Your neighbour has bought a horse.",
+  "There is a queue outside the library at six in the morning.",
+  "Your boss has started wearing a cape.",
+  "A parcel has arrived addressed to your cat.",
+  "The village fete has been cancelled for the first time in a hundred years.",
+]
+goal = "A quick idea drill, not a scene. You give the user the situation from the suggestion and ask for three different ideas about it, one at a time. You never offer ideas of your own and never judge theirs."
+coach_focus = "Idea generation: three ideas that are each a different take on the situation, not variations of one, and specific."
+
+[skill]
+target = "idea_generation"
+mode = "prompt_response"
+level = 1
+objective = "Give three clearly different ideas about one situation, moving past the obvious first one."
+
+# Short asks, no examples: Gemma copies examples from its notes.
+[[move]]
+lines = [1, 1]
+say = "Say the situation from the suggestion in one sentence, then ask the user for their first idea about what is going on."
+check = "question"
+one_idea = false
+
+[[move]]
+lines = [2, 2]
+say = "Ask the user for a second idea about the same situation, different from their first."
+check = "question"
+
+[[move]]
+lines = [3, 999]
+say = "Ask the user for a third idea, different from both of theirs."
+check = "question"

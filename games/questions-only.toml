@@ -1,0 +1,26 @@
+name = "Questions Only"
+description = "Play a scene where every line has to be a question. If you hesitate or make a statement, you're out."
+how_to_play = "Your partner opens. Every line has to be a question that moves the scene on. If you hesitate or make a statement, you're out (your partner will call it)."
+minutes = 3
+character = "jess"
+partner_starts = true
+suggestions = [
+  "a job interview for the position of dragon",
+  "a couple assembling flat-pack furniture",
+  "airport security, but for feelings",
+  "two spies meeting in a museum",
+  "a wedding where the cake is missing",
+]
+goal = "A scene in which every line, yours and the user's, is a question. The questions still carry information: who you are, where you are, what is at stake."
+coach_focus = "Questions that carry information: each question adds a fact about who, where or what is at stake, rather than asking the partner to decide."
+
+[[move]]
+say = "Ask one question that responds to what was just said and adds something new: who you are, where you are or what is at stake."
+check = "question"
+
+[player]
+check = "question"
+on_break = "The user's last line was a statement, which breaks the game. Call it out in character first (\"Was that a question?\"), without naming the rule, then ask your question."
+
+[drill]
+breaks = ["I am the manager of this whole building.", "That is a lovely hat you have on.", "We should leave right now."]

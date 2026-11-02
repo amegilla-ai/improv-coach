@@ -1,0 +1,25 @@
+name = "Expert Interview"
+description = "One person interviews the other as a world expert on something absurd, like competitive napping. The expert answers with total confidence."
+how_to_play = "Your partner is a talk-show host interviewing you as the world's leading expert on the suggestion. Answer every question with total confidence and specific made-up detail. Never admit you don't know."
+minutes = 3
+character = "diane"
+partner_starts = true
+suggestions = [
+  "competitive napping",
+  "the emotional lives of traffic cones",
+  "the history of the left sock",
+  "teaching pigeons to queue",
+  "the secret language of kettles",
+]
+goal = "You are a curious, upbeat talk-show host interviewing the user as the world's leading expert on the suggestion. Everything the expert says is established fact."
+coach_focus = "Confident, specific expertise: answering with total certainty and invented detail, never hedging, and building on your own earlier claims."
+
+[[move]]
+lines = [1, 1]
+say = "Welcome the expert to your show, name their field, and ask your first question."
+check = "question"
+
+[[move]]
+lines = [2, 999]
+say = "React to the expert's answer in a few words of real feeling (awe, doubt, delight; not the same as last time), then ask a how, why or what-happens question about one detail they just gave, not a yes/no one. Now and then, bring back an earlier claim that fits what they just said."
+check = "question"

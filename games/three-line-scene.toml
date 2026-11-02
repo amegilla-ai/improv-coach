@@ -1,0 +1,21 @@
+name = "Three-Line Scene"
+description = "Set up who, what and where in three lines total. This trains fast, clear offers."
+how_to_play = "Three lines in total: you, your partner, then you. Between them, make it clear who you are to each other, what is happening and where you are. The scene ends after your third line; play again for another round."
+minutes = 1
+character = "jess"
+partner_starts = false
+max_lines = 3
+suggestions = [
+  "a broken lift",
+  "the night before a wedding",
+  "a fishing trip",
+  "an operating theatre",
+  "a school reunion",
+  "a lost passport",
+]
+goal = "A three-line scene: the user, then you, then the user. Between the three lines it must be clear who you are to each other, what is happening and where."
+coach_focus = "Economy: making who, what and where clear in very few words."
+
+[[move]]
+say = "Accept the user's opening line as true and make clear whatever is still missing: who you are to each other, what is happening and where. Show the relationship in what you call them or what you share (\"Dad\", \"our honeymoon\", \"my flatmate\"), not with a name."
+one_idea = false

@@ -1,0 +1,7 @@
+name = "Sue"
+summary = "Wry old friend"
+voice_id = "EN_F_Friend"
+# Who the voice is (identity only; emotion comes per line). Used to design the voice.
+voice = "A wry, warm British woman in her forties who sounds like an old friend, relaxed, amused and affectionate"
+personality = "Dry, affectionate and amused by everything. Teases kindly and always remembers the embarrassing detail."
+backstory = "Has known everyone in her village since school and runs the pub quiz with an iron fist."

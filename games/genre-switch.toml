@@ -1,0 +1,18 @@
+name = "Genre Switch"
+description = "Play a scene. At each prompt, continue the same scene in a new genre, such as noir, Shakespeare or nature documentary."
+how_to_play = "Play a scene. Every so often the host calls a new genre: both of you carry on with the same scene, same characters and situation, now in that genre's style."
+minutes = 3
+character = "julian"
+partner_starts = false
+suggestions = [
+  "buying a second-hand car",
+  "a parent-teacher evening",
+  "losing the TV remote",
+  "the office coffee machine breaks",
+  "a picnic interrupted by wasps",
+]
+cues = ["film noir", "Shakespeare", "nature documentary", "Western", "horror", "romantic comedy", "sci-fi epic", "musical theatre", "soap opera", "fairy tale"]
+cue_label = "genre"
+cue_every_secs = 40
+goal = "A scene with the user. Whenever the host calls a genre, switch your language, rhythm and stakes to that genre at once, using its typical words (a lyric in a musical, a narrator's tone in a nature documentary), while keeping the same characters, situation and story so far."
+coach_focus = "Committing to a style: the genre's language, rhythm and stakes, at once, while keeping the same characters and story."

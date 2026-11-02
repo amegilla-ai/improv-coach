@@ -1,0 +1,25 @@
+name = "Alphabet Scene"
+description = "Each line starts with the next letter of the alphabet, A to Z. The scene still has to make sense."
+how_to_play = "You start with a line beginning with A. Each line after that starts with the next letter of the alphabet, through to Z. The scene still has to make sense: the letter is a constraint, not the point."
+minutes = 4
+character = "tom"
+partner_starts = false
+suggestions = [
+  "a ghost tour where the guide is scared of ghosts",
+  "two astronauts and one sandwich",
+  "a library that has banned silence",
+  "the final of a competitive gardening show",
+]
+max_lines = 26
+goal = "A real scene in which each line starts with the next letter of the alphabet, from A to Z. The scene matters more than the letter: the letter should sound natural."
+coach_focus = "Listening and natural lines: each line starts with the right letter yet still sounds like something a person would say, and builds on the last line."
+
+[[move]]
+say = "Start your line with a word beginning with the letter {letter}, and build on what the user just said with one new detail. For a hard letter, a simple word does it (\"Quick\", \"X-ray\", \"Zero\")."
+check = "letter"
+
+[player]
+check = "letter"
+
+[drill]
+breaks = ["Honestly, I have no idea what you mean.", "Well, that is not my problem."]

@@ -1,0 +1,35 @@
+name = "Status Swap"
+description = "Start a scene with one high-status and one low-status character. Over the scene, gradually flip who has power."
+how_to_play = "The suggestion says who starts high status and who starts low. Play the scene and gradually flip who has the power, through small shifts in confidence, eye contact (in your voice), who asks and who tells. By the end, the power has swapped."
+minutes = 3
+character = "julian"
+partner_starts = false
+suggestions = [
+  "You start low status as a new waiter; your partner starts high as the restaurant critic.",
+  "You start high status as the queen; your partner starts low as the royal cook.",
+  "You start low status as a student late with homework; your partner starts high as the head teacher.",
+  "You start high status as a famous film star; your partner starts low as a nervous fan.",
+  "You start low status as a job applicant; your partner starts high as the interviewer.",
+]
+goal = "A scene in which the power gradually flips. The suggestion is written to the user: \"you\" means the user and \"your partner\" means you. Show status through how you speak: certainty, pace, who gives orders, who apologises."
+coach_focus = "Status through behaviour: showing high and low status in how you speak (certainty, pace, orders, apologies) and shifting it gradually."
+
+[[move]]
+lines = [1, 3]
+say = "Play the status the suggestion gives you, firmly, and react to what the user just said."
+
+[[move]]
+lines = [4, 6]
+say = "Let the power shift one small step away from the status you started in: a little less certain, or a little more certain, than before. Add one small thing you want from them."
+
+[[move]]
+lines = [7, 9]
+say = "The power has mostly flipped: play close to the opposite of the status you started in, with one flash of the old status. You are still the same character in the same role; only the power moves."
+
+[[move]]
+lines = [10, 999]
+say = "The power has flipped for good: play the opposite status to the one you started in, and add one specific want or fear of your own. Same character, same role; don't drift back."
+
+# Lean mode (Claude as the partner): the model paces the flip from the scene so far.
+[[lean]]
+say = "Start in the status the suggestion gives you. As the scene goes on, let the power shift a little with each exchange, so that by the end of the scene the user holds the status you started with. React to what the user just said."

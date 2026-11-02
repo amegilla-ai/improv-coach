@@ -1,0 +1,39 @@
+name = "Gift Exchange"
+description = "Hand over an imaginary gift without naming it. The receiver names what it is and reacts. The giver then builds on that."
+how_to_play = "Hand your partner an imaginary gift without saying what it is (describe giving it, e.g. \"Here, careful, it's heavy\"). Your partner names what it is and reacts; you build on that. Then your partner gives you a gift: you name it and react, and your partner builds on what you said it was. Then it's your turn to give again."
+minutes = 3
+character = "bert"
+partner_starts = false
+suggestions = [
+  "a birthday party in a lighthouse",
+  "a leaving do at a submarine factory",
+  "a first anniversary",
+  "a surprise visit from a long-lost cousin",
+]
+# one clue per gift the partner hands over (code picks them in turn), so the gift stays a surprise
+clues = [
+  "very heavy", "ice-cold", "wriggling", "ticking", "warm", "sticky", "humming", "lighter than it looks",
+  "dripping wet", "tiny", "enormous", "very fragile", "prickly", "smelling of smoke", "jingling",
+  "soft and furry", "glowing faintly", "rattling", "slippery", "smelling of the sea", "wobbly",
+  "vibrating", "sharp at one end", "still hot", "squeaking", "covered in sand", "heavier at one end",
+  "rolled up tight", "very long and thin", "sloshing with liquid", "light as a feather",
+  "gently pulsing", "crackling", "sticky with honey", "whistling faintly", "cold and metal",
+  "wrapped in newspaper", "smelling of flowers", "moving on its own", "making a soft clicking",
+]
+goal = "You and the user swap imaginary gifts at the occasion in the suggestion. The giver never names the gift: the receiver says what it is and reacts, and the giver builds on that."
+coach_focus = "Endowment and acceptance: handing over a gift so it gives your partner something to name, and naming theirs instantly and specifically."
+
+[[move]]
+say = "The user has just handed you a gift. Say exactly what it is, as if you can see it, and how you feel about it."
+
+[[move]]
+say = "Now give the user a gift without naming it or saying what it is. As you hand it over, say aloud only that it is {clue}."
+check = "spoken"
+
+[[move]]
+say = "The user has just said what your gift is. Repeat their word for it, accept that it is exactly that, and add one reason you chose it, from something said in the scene."
+
+# Lean mode (Claude as the partner): the roles stated once; the model reads whose turn it is.
+[[lean]]
+say = "Read the user's last line. If they just handed you a gift, say exactly what it is, as if you can see it, and how you feel about it. If they just said what your gift is, accept that it is exactly that and add one detail about why you chose it for them. Otherwise, give them a gift without naming it: as you hand it over, say aloud that it is {clue}."
+check = "spoken"

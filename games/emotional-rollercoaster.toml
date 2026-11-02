@@ -1,0 +1,21 @@
+name = "Emotional Rollercoaster"
+description = "Play a simple scene. At each prompt, switch to a new emotion and justify the switch inside the scene."
+how_to_play = "Play a simple scene. Every so often the host calls a new emotion: both of you switch to it straight away and find a reason for the switch inside the scene."
+minutes = 3
+character = "maya"
+partner_starts = false
+suggestions = [
+  "returning a jumper to a shop",
+  "a driving test",
+  "choosing a name for a goldfish",
+  "the last slice of birthday cake",
+  "assembling a tent in the rain",
+]
+cues = ["joy", "jealousy", "terror", "boredom", "outrage", "deep sadness", "smug pride", "panic", "romantic longing", "suspicion"]
+cue_label = "emotion"
+cue_every_secs = 45
+goal = "A simple, ordinary scene. Whenever the host calls an emotion, both of you switch to it at once, at full intensity, and justify the switch with something already in the scene. You stay the same character in the same relationship through every emotion."
+coach_focus = "Emotional commitment: switching fully to each new emotion straight away, and justifying the switch with something already in the scene."
+
+[[move]]
+say = "Keep your character and your relationship with the user. Find the reason for the emotion in something already said in the scene, not a new person or event."

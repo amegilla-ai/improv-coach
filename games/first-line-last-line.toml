@@ -1,0 +1,26 @@
+name = "First Line, Last Line"
+description = "You're given an opening line and a closing line. Improvise a scene that gets from one to the other."
+how_to_play = "The suggestion gives you a first line and a last line. Open the scene by saying the first line. Together, improvise a scene that earns the last line; the scene ends when you say it."
+minutes = 3
+character = "sue"
+partner_starts = false
+suggestions = [
+  "First line: \"You're late again.\" Last line: \"Then I suppose the goat stays.\"",
+  "First line: \"Is this seat taken?\" Last line: \"Happy birthday, Dad.\"",
+  "First line: \"I found it in the attic.\" Last line: \"Never trust a pelican.\"",
+  "First line: \"Pass me the screwdriver.\" Last line: \"And that is why I can't swim.\"",
+  "First line: \"Who ordered the soup?\" Last line: \"We'll always have Swindon.\"",
+]
+end_on_last_line = true
+goal = "The suggestion gives a first line and a last line. Together you improvise a scene that travels, step by step, from the first line to the last one. The user opens with the first line and lands the last line to end the scene."
+coach_focus = "Steering without forcing: each line moves the scene one truthful step towards the last line, so it lands as earned rather than crammed in."
+
+# Build the scene first, steer later: steering from the first line made the partner skip the
+# user's offers (2026-10-29).
+[[move]]
+lines = [1, 3]
+say = "Build the scene with the user: who you are to each other and where you are. Don't steer towards the last line yet."
+
+[[move]]
+lines = [4, 999]
+say = "Add one detail that makes the last line more likely, without saying the last line or its key words. Leave the last line for the user to say."

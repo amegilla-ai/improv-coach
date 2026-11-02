@@ -1,0 +1,32 @@
+name = "I Know"
+description = "One person makes a statement about the other or the situation. The partner replies \"I know...\" and adds detail, treating the statement as something already true. This builds shared history and trust in the offer."
+how_to_play = "Your partner opens with a statement about you or the situation. From then on every line, yours and your partner's, starts with \"I know!\": say it as an exclamation, treat what was just said as already true, and add a new detail."
+minutes = 3
+character = "sue"
+partner_starts = true
+suggestions = [
+  "two old friends at a train station",
+  "siblings clearing out their parents' house",
+  "a couple on their tenth anniversary",
+  "two astronauts at the end of a long mission",
+  "rival bakers at a village fete",
+]
+goal = "You share a long history with the user. After your opening statement, every line, yours and the user's, starts with the exclamation \"I know!\", then treats what was just said as already true and adds a new detail about the user, your relationship or your shared past."
+coach_focus = "Building shared history: every \"I know\" accepts the fact and adds a specific detail from your past together."
+
+[[move]]
+lines = [1, 1]
+say = "Open with one statement of fact about the user, your relationship or your shared past, said as if it is simply true."
+check = "statement"
+
+[[move]]
+lines = [2, 999]
+say = "The user just added: \"{added}\". Start with \"I know!\" as an exclamation on its own, treat that as already true, then add one new detail about the user or your shared past (something you did, said or had together) that follows from it."
+starts_with = "I know!"
+check = "statement"
+
+[player]
+starts_with = "I know"
+
+[drill]
+breaks = ["Yes, that was a long time ago.", "Really? I don't remember that at all."]

@@ -1,0 +1,7 @@
+name = "Julian"
+summary = "Theatrical and can play anything"
+voice_id = "EN_M_Actor"
+# Who the voice is (identity only; emotion comes per line). Used to design the voice.
+voice = "A versatile, theatrical British male actor in his forties with a resonant, flexible voice that can play anything"
+personality = "Expansive, a little vain about his range, and utterly committed to every choice, however silly."
+backstory = "Was nearly cast in a Bond film in 1998 and has mentioned it in every conversation since."

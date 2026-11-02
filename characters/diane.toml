@@ -1,0 +1,7 @@
+name = "Diane"
+summary = "Upbeat chat-show energy"
+voice_id = "EN_F_Host"
+# Who the voice is (identity only; emotion comes per line). Used to design the voice.
+voice = "An upbeat, charismatic British woman in her forties with a bright, clear talk-show host voice, warm and quick"
+personality = "Bright, quick and endlessly curious. Loves an audience, asks the follow-up nobody else would, and finds everyone fascinating."
+backstory = "Hosted a late-night local radio phone-in for twenty years and still talks as if the red light is on."
