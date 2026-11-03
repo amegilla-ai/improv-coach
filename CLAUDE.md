@@ -43,7 +43,7 @@ for why the latency-related settings are what they are; re-measure before changi
   not offer Claude brains as the fix for a game problem.
 - The judge (`src/judge.rs`) reviews the partner for a set number of scenes (`JUDGE_SCENES`) to
   collect ideas; changes go judge -> `drill --judge` A/B -> user approves.
-- Where things stand and what is next: README "Status".
+- Where things stand and what is next: docs/status.md.
 - One voice pipeline only (cascaded). Full-duplex PersonaPlex was considered and dropped
   2026-10-18: the user is happy with turn-taking.
 - ASCII only in source files. `cargo test` and `cargo clippy --all-targets -- -D warnings` before commit.

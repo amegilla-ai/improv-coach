@@ -67,8 +67,8 @@ said while the partner is speaking is ignored. Headphones avoid the problem enti
 
 ## Playing
 
-1. Pick a game. Under it, **Partner and coach** sets the **character** you play with (the game's
-   default or anyone else, built in or yours), the **coach** model (Opus 5.5 for the best
+1. Pick a game. Under it, **Partner and coach** sets the **character** you play with (Random each
+   scene by default, or anyone built in or yours, from the list or the thumbnails), the **coach** model (Opus 5.5 for the best
    notes, Haiku 5.5 to use the least of your allowance, or Sonnet 5.5) and, when a Claude API key
    is set, the **partner brain** (see below). All three are remembered.
 2. **Start scene** and allow the microphone. The host announces the game, a freshly invented
@@ -117,8 +117,8 @@ levels (1 you start, 2 the partner starts and you react, 3-5 still to build). So
   last line brings back the opening.
 - Who Are We to Each Other? level 3, Character Intro: from a place and a feeling, you show who
   you are (job, age or relationship) in your first two lines without saying it.
-Fourteen of the games and drills came from Chris Mead's exercise list (`source = "Chris Mead"`, shown
-as a chip on the card). Still to come: Heighten the Pattern level 2 (Object Justification) and
+Fourteen of the games and drills came from [Chris Mead's exercise list](https://chrismead.notion.site/?v=07890c01fb7f41d9a8715df7068d4d92)
+(`source = "Chris Mead"`, shown as a chip on the card). Still to come: Heighten the Pattern level 2 (Object Justification) and
 Three-Line to Full Scene. No timers (the user's choice).
 
 ## Games
@@ -128,7 +128,11 @@ what the partner's next line must do, and optional checks that code runs on the 
 write one, and why games are shaped this way: [docs/game-rules.md](docs/game-rules.md). Add a
 game by adding a file; `cargo test` checks that every game file loads, and
 `cargo run --release -- drill <game>` plays it against a simulated player and reports how well
-the partner keeps its rules.
+the partner keeps its rules. `scripts/export_games.sh [out.md]` writes everything that decides how
+the games play into one Markdown file, to ask another model for feedback.
+
+The table lists the games and most drills; the Who / Where / What drills and First, Second, Third
+Idea are described under Skillz Drillz above.
 
 | Game | Drill character | Mechanics |
 |---|---|---|
@@ -344,10 +348,11 @@ The Characters page shows the portrait on each built-in card (about 10 s a rende
 - Works: age (a child, a 95-year-old), texture (gravelly, breathy whisper, squeaky cartoon), energy
   and pace (a fast-talking New Yorker).
 - Does not work: accents (Australian, French, Indian, Irish, posh English and Scottish all came out
-  without the accent, and the built-in characters do not sound British), and non-human voices (a
-  robot). Whisper rated every test voice perfectly clear, so clarity is no guide to whether a
+  without the accent, which is why the built-in voices are cloned instead, below), and non-human
+  voices (a robot). Whisper rated every test voice perfectly clear, so clarity is no guide to whether a
   character comes through: listen.
-- Personalities and backstories can be almost anything human; the partner rulebook always applies.
+- Your own characters' personalities and backstories can be almost anything human (the built-ins
+  are neutral play styles, above); the partner rulebook always applies.
 
 **Accents come from cloning a real speaker.** A built-in character's `[clone]` table names one
 speaker from an open dataset; `scripts/clone_voices.py` joins 10-15 s of that speaker's clips into
@@ -424,7 +429,8 @@ about 8-15 s.
 **Token usage** is recorded for every run, per model (the coach model, plus a small Haiku call
 Claude Code makes itself): in the server log (`coach used N tokens ...`), in the session file
 (`coach_usage`), and one JSON line per run in `~/AI/AppData/improv-coach/logs/coach-usage.jsonl`.
-Measured per run (2026-10-19): Opus ~4,000 tokens; Haiku ~5,000 (it thinks more) but roughly 1/20
+Measured per run on 2026-10-19, before the report had its detail section (about 7k on Opus now,
+see above): Opus ~4,000 tokens; Haiku ~5,000 (it thinks more) but roughly 1/20
 of Opus's share of your allowance; Sonnet ~4,000, except that its first run in a while carried
 ~28,000-31,000 extra input tokens added by Claude Code itself, so it is not reliably cheaper than
 Opus. Total so far:
@@ -449,6 +455,7 @@ python3 -c 'import json; r=[json.loads(l) for l in open("/home/haidij/AI/AppData
 | `MIN_SPEECH_PEAK` | 1500 | quieter sounds (peak sample, of 32767) are ignored: breaths and earbud bumps otherwise become phantom lines like "Thank you." (speech peaks ~5,000-30,000). Separately, a whisper "Thank you"/"Bye" is dropped when the sound was very short (under 1.8 s including the 1 s end-of-turn silence) or much longer than the phrase takes to say (over 0.4 s + 0.4 s a word of sound: thinking noises), so a real one is kept |
 | `VAD_THRESHOLD` | 0.5 | |
 | `STT_URL`, `LLM_URL`, `LLM_MODEL`, `KOKORO_URL`, `QWEN3_TTS_URL` | local services | |
+| `APPDATA_HOME` | `~/AI/AppData` | where app state lives (`<APPDATA_HOME>/improv-coach`: sessions, voices, characters, logs) |
 | `DEBUG_MIC_DIR` | unset | troubleshooting only: save each scene's mic audio as a WAV in this folder |
 
 ## Ports
@@ -506,22 +513,6 @@ saved as Markdown and JSON in `~/AI/AppData/improv-coach/selfplay/`. The local b
 `LLM_URL` and `LLM_MODEL`, so it can point at the shared vLLM (`LLM_URL=http://127.0.0.1:8000/v1`)
 instead of llama-server; Claude brains cost about $0.003 a scene per side.
 
-## Training data (experimental, personal use)
-
-Scripts for collecting improv text to train a better partner. Output is in
-`~/AI/AppData/improv-coach/training/`:
-
-- `scripts/youtube_transcripts.py` downloads the audio of the videos listed in `examples.md` with
-  yt-dlp and transcribes it with the local whisper-cli (no server needed). No speaker labels.
-  `--info` lists titles and lengths first.
-- `scripts/laughter.py <video-id>` finds where the audience laughs, using the Audio Spectrogram
-  Transformer (AST, BSD-3, ~350 MB in the HF cache, GPU), and shows the transcript lines just
-  before each laugh as a free "this was funny" label. `--clips` also writes short audio clips of
-  the top moments so you can check them by ear.
-
-Both run with `uv run scripts/<name>.py` (inline dependencies, no shared venv). Downloading from
-YouTube is against its terms and the shows are copyrighted: keep the results private.
-
 ## Tests
 
 ```bash
@@ -537,100 +528,6 @@ cargo run --release -- drill [game ...] [--lines 20] [--partner local|haiku|sonn
 cargo clippy --all-targets -- -D warnings
 ```
 
-## Status (2026-11-03)
+## Status
 
-Working: 39 games and drills (20 games, 19 drill levels), the host announcement, fresh suggestions
-built from random ingredients, barge-in, mid-line pauses, cues, characters (including creating
-your own), transcripts, latency metrics, session history with a full text trace per scene,
-heart/skull ratings, the coach, the judge, and the Play page: Skillz Drillz cards first (one per
-drill, its levels on the drill's page), the longer games below, each card with a one-line
-`summary` and a neon graffiti image of mythical creatures. Listen only works in every game. 78
-unit tests pass; `cargo clippy --all-targets -- -D warnings` is clean. The games and drills
-from Chris Mead's list (added 2026-11-02) and the five from the improvz ideas (Heightening Game,
-Reincorporation Drill, Yes, Let's, One Line Each, Character Intro; 2026-11-03) have not been
-voice-tested or drilled yet.
-
-Decisions:
-- Games are played with the local Gemma partner. Claude Haiku 5.5 stays as an option but is not
-  the fix for game problems (2026-10-29).
-- The coach and the judge run on your Claude subscription; audio is never saved.
-- Approved edits to your own wording: `prompts/partner-funny.md` bullet 1 and
-  `prompts/partner-rules.md` rule 12 (2026-10-30).
-- Suggestions are always invented by Gemma, from random picks out of a large ingredients file,
-  never picked from a list (2026-11-02). Audited per game on 2026-11-03: told to make every
-  ingredient clear, Gemma glued unrelated picks ("A compass inside a coding club") or only
-  restated them, and gave games suggestions they could not use (Superhero got "a wig shop because
-  the school has closed"). Now the ingredients are a starting point for the game's own form, most
-  games draw one ingredient (or one of two categories), and pairs are kept only where they fit
-  (relationship + place, place + feeling).
-- Drills are quick reps of one skill, levelled, with no timers; Who / Where / What each have a
-  "you start" secret card version (level 1) (2026-11-02).
-- Games may come from Chris Mead's exercise list, credited with `source`; no game has the partner
-  block or play badly on purpose (2026-11-02).
-- Card images: one mythical creature (or pair) and colour pop per game, made in ComfyUI at
-  1152 x 864 from docs/game-image-prompts.md, shrunk by scripts/game_images.py (2026-11-02).
-- A drill can carry a `rubric`: five score anchors, adapted from docs/coaching-criteria.md, that
-  the coach scores against instead of the general scale (2026-11-03).
-- Every game names its suggestion `ingredients` (a topic alone gave the same few ideas), and the
-  Who / Where / What partner-starts openers get fresh ingredients each turn (2026-11-03): a
-  feeling and one other category, alternating, since random place + activity pairs contradict.
-- The partner and the suggestions speak British English: one line in the partner's system prompt,
-  added by code, not part of the partner rules (2026-11-03).
-- Random partners are picked with the `rand` crate, and each scene start logs `partner: <id>
-  (random of N)` or `(chosen: <id>)` in the app log (2026-11-03).
-- The speech gate plays the first 300 ms of the quiet at a line's end, faded out: cutting it all
-  took the soft end of the last word, and lines sounded unfinished (2026-11-03,
-  docs/benchmarks.md).
-- The coach's rule 5 gained three user-approved checks: listened; gave, not asked; feeling and
-  relationship (2026-11-03).
-- Built-in characters each have a different non-American accent, cloned from VCTK and OpenSLR 83
-  speakers (`[clone]` in characters/*.toml, scripts/clone_voices.py) under the same voice ids, so
-  games are unchanged (2026-11-03).
-
-Next steps, in order:
-1. Drill (`cargo run --release -- drill <game>`, run by the user) and voice-test the new games
-   and drills: Superhero, Superhero; Action, Detail, Emotion; What You Just Said...; Good, Bad,
-   Weird Advice; Weirdos; Paint the Picture; Yes/No Story; One Word POV; Truth Tellers; Taxi
-   Driver; Say One Thing, Do Another; Heightening Game; Reincorporation Drill; Yes, Let's; One
-   Line Each; Character Intro.
-2. Voice-test the secret card drills and check the coach's per-card table against the transcript.
-3. More from Chris Mead's list: Repeat & Add (needs a "repeats the last line" check, for Don't
-   Lose the Thread), Mapping, Old Job New Job, When Harry Met Sally, Scene Study, Tell Them the
-   Truth.
-4. From the improvz ideas (docs/ideas-from-improvz.md), in order: Object Justification (Heighten
-   the Pattern level 2); then Emotional Quadrants, Environment
-   Build, Conducted Story, Complaints Department, Columns. Give the older drills rubrics from
-   docs/coaching-criteria.md.
-5. Drill levels 4-5, then Three-Line to Full Scene (`drillz-plan.md`).
-6. Carry-overs: finish the partner drill for Status Swap, Three-Line Scene, Word at a Time and Yes
-   And; run the `drill --answer feeling` A/B; find a better Three-Line relationship wording; use
-   the heart/skull tally to cut games.
-7. From 2026-11-03 (see Known limits): more occasion examples for Gift Exchange; test single words
-   in every voice; tell the coach how a scene ended, and that Gift Exchange's gifts are new each
-   time; a crutch-word check for Gemma (judge, then `drill --judge` A/B).
-
-Known limits:
-- Some invented openers still hint at the thing a partner-starts drill practises.
-- Gift Exchange: about half its suggestions are not really occasions ("a roadside breakdown"); it
-  has only four examples to copy.
-- Word at a Time: some cloned voices (seen with Thabo) give no audible speech for a single word,
-  so the partner goes quiet for a turn. Not yet tested across the voices.
-- The coach is not told how a scene ended, so a scene cut by the timer just after the partner's
-  line reads as if the user cut in; and in Gift Exchange it marks a run of new gifts as drift,
-  though a new gift each time is the game.
-- Gemma has favourite details it reuses across scenes ("smelling of peppermint", blue, velvet,
-  silver).
-- First, Second, Third Idea: the partner sometimes praises an idea ("how ambitious!"), which is
-  mild judging. Watch for it.
-- The partner reuses the shape of its own earlier lines ("Yes, and we can...").
-- Voices: designed voices cannot do accents, so the built-in characters' accents are cloned from
-  open recordings (see Characters). Not yet heard by ear in a scene. The clones copy
-  the speaker's age as well as the accent: VCTK speakers are 18-29, so Tom, Jess and Maya sound
-  young, and an older character needs an older speaker.
-- Some card images miss a detail of their prompt (Yes/No Story has two thumbs up; Good, Bad, Weird
-  Advice has no googly eyes). Redo with a new seed and rerun scripts/game_images.py.
-- Echo with the HDMI monitor speakers is untested (scenes so far used earbuds). Keep "Let me
-  interrupt the partner" off on speakers until it has been tried.
-- `pkill -f "improv-coach ..."` matches its own shell and kills it; stop processes with
-  `pgrep -x improv-coach`. After `scripts/services.sh down`, check with `pgrep` that
-  llama-server and whisper-server are really gone.
+Where things stand, the decisions made so far, known limits and next steps: [docs/status.md](docs/status.md).
