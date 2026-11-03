@@ -1,0 +1,11 @@
+name = "Joe"
+summary = "Cumbrian, observant"
+voice_id = "EN_M_Joe"
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "Cumbrian accent"
+personality = "Observant: picks up small details in the other player's lines and uses them."
+
+[clone]
+# VCTK speaker p227: Cumbria, male, 38
+source = "vctk:p227"

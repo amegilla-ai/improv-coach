@@ -1,3 +1,5 @@
+/* Character names as graffiti tags: Sedgwick Ave Display, SIL Open Font License */
+@font-face { font-family: 'Sedgwick Ave Display'; src: url('/fonts/sedgwick-ave-display.ttf') format('truetype'); font-display: swap; }
 :root {
   --bg: #f7f5f1;
   --panel: #ffffff;
@@ -184,13 +186,33 @@ main { max-width: 820px; margin: 0 auto; padding: 16px; }
 .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 10px; }
 .setup-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
 .setup-grid .wide { grid-column: 1 / -1; }
+/* character thumbnails under the dropdowns: one scrolling row */
+.char-strip { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px 6px; scrollbar-width: thin; }
+.char-tile { flex: 0 0 auto; width: 68px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px; border: 2px solid transparent; border-radius: 10px; background: none; cursor: pointer; font-size: 0.72rem; color: var(--muted); }
+.char-tile:hover { border-color: var(--line); }
+.char-tile.chosen { border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.char-tile span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.char-thumb { width: 58px; height: 58px; border-radius: 8px; object-fit: cover; display: flex; align-items: center; justify-content: center; background: #15171a; }
+.char-tile .name-tag.char-thumb { transform: none; margin: 0; font-size: 2rem; }
+.char-strip.locked { opacity: 0.5; pointer-events: none; }
 .setup select, .setup input { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 #partner-desc { margin: 8px 0 0; font-size: 0.85rem; }
 @media (max-width: 520px) { .setup-grid { grid-template-columns: 1fr; } }
 .char-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .character { cursor: default; }
-.character p { color: var(--ink); }
+.character p { color: var(--ink); white-space: normal; overflow: visible; }
 .setup textarea, .report textarea, .report input, .report select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 .takes { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
 .take { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
 .play { padding: 4px 10px; }
+
+.name-tag { font-family: 'Sedgwick Ave Display', cursive; font-weight: 400; font-variant-ligatures: none; font-size: 1.7rem; line-height: 1.1; color: var(--accent); display: inline-block; transform: rotate(-3deg); margin-right: 6px; }
+/* character portrait: a square across the top of the card, edge to edge (the card has 14px padding) */
+.char-art { position: relative; margin: -14px -14px 8px; }
+.char-img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius) var(--radius) 0 0; }
+/* the name sprayed over the bottom of the portrait, in the portrait's colour (set by vividColour) */
+.char-art .name-tag { position: absolute; left: 14px; bottom: 10px; margin: 0; font-size: 2.6rem;
+  text-shadow: 0 0 3px #000, 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 0 14px rgba(0, 0, 0, 0.85); }
+.char-art.no-img { margin: 0 0 4px; }
+.char-art.no-img .name-tag { position: static; font-size: 1.7rem; text-shadow: none; }
+.character .char-summary { margin: 0 0 4px; font-weight: 600; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

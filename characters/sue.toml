@@ -1,7 +1,11 @@
 name = "Sue"
-summary = "Wry old friend"
+summary = "Scottish, dry"
 voice_id = "EN_F_Friend"
-# Who the voice is (identity only; emotion comes per line). Used to design the voice.
-voice = "A wry, warm British woman in her forties who sounds like an old friend, relaxed, amused and affectionate"
-personality = "Dry, affectionate and amused by everything. Teases kindly and always remembers the embarrassing detail."
-backstory = "Has known everyone in her village since school and runs the pub quiz with an iron fist."
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "Scottish accent"
+personality = "Dry and understated: the humour comes from small, calm reactions."
+
+[clone]
+# UK and Ireland English Dialects (OpenSLR 83), scottish_female speaker 6136
+source = "dialects:scottish_female/6136"

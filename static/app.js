@@ -51,7 +51,7 @@ async function loadGames() {
 function cardBody(g, { tally = null, name = g.name, image = g.image, kicker = '' } = {}) {
   return `${image ? `<img class="card-img" src="${esc(image)}" alt="" loading="lazy">` : ''}${kicker}
     <h3>${esc(name)}</h3><p title="${esc(g.description)}">${esc(g.summary || g.description)}</p>
-    <div class="tags"><span>${g.minutes} min</span><span>with ${esc(charName(g.character))}</span>
+    <div class="tags"><span>${g.minutes} min</span>
     ${g.partner_starts ? '<span>partner starts</span>' : ''}${sourceTag(g)}${tallyTag(tally)}</div>`;
 }
 
@@ -68,8 +68,6 @@ function pickGame(g) {
   renderLevels(g);
   $('suggestion').textContent = 'appears when the scene starts';
   $('suggestion').parentElement.hidden = !!(g.card || (g.skill && g.skill.mode === 'prompt_response'));
-  const def = $('pick-character').querySelector('option[value=""]');
-  if (def) def.textContent = `Game default (${charName(g.character)})`;
   describePicks();
   resetScene();
 }
@@ -330,6 +328,7 @@ function onServer(m) {
       // quick-challenge drills have no suggestion to show: it is the partner's first line
       $('suggestion').parentElement.hidden = m.suggestion == null;
       if (m.suggestion != null) $('suggestion').textContent = m.suggestion;
+      if (m.partner) $('partner-desc').innerHTML = `This scene: <span class="name-tag">${esc(m.partner.name)}</span> ${esc(m.partner.summary)}`;
       break;
     case 'state':
       setState(m.state);
@@ -720,21 +719,58 @@ async function loadPartners() {
     });
   }
   describePicks();
-  if (games.length) loadGames(); // refresh "with <character>" tags now that names are known
 }
 
 function fillCharacterPicker() {
   const current = $('pick-character').value;
   $('pick-character').innerHTML =
-    opt('', game ? `Game default (${charName(game.character)})` : 'Game default') +
+    opt('', 'Random each scene') +
     partnerOptions.characters.map((c) => opt(c.id, `${c.name}: ${c.summary}`, c.personality)).join('');
   $('pick-character').value = partnerOptions.characters.some((c) => c.id === current) ? current : '';
+  fillCharacterStrip();
+}
+
+// Thumbnails beside the Character dropdown: clicking one sets the dropdown (which saves the pick).
+function fillCharacterStrip() {
+  const tile = (id, label, art, title) =>
+    `<button type="button" class="char-tile" data-id="${esc(id)}" title="${esc(title)}" role="option">${art}<span>${esc(label)}</span></button>`;
+  $('char-strip').innerHTML =
+    tile('', 'Random', '<span class="char-thumb name-tag">?</span>', 'A different character each scene') +
+    partnerOptions.characters
+      .map((c) =>
+        tile(
+          c.id,
+          c.name,
+          c.builtin
+            ? `<img class="char-thumb" src="/images/characters/${esc(c.id)}.webp" alt="" loading="lazy">`
+            : `<span class="char-thumb name-tag">${esc(c.name.slice(0, 1))}</span>`,
+          `${c.name}: ${c.summary}`,
+        ),
+      )
+      .join('');
+  document.querySelectorAll('#char-strip .char-tile').forEach((b) =>
+    b.addEventListener('click', () => {
+      if ($('pick-character').disabled) return;
+      $('pick-character').value = b.dataset.id;
+      $('pick-character').dispatchEvent(new Event('change'));
+    }),
+  );
+  markCharacterStrip();
+}
+
+function markCharacterStrip() {
+  const id = $('pick-character').value;
+  document.querySelectorAll('#char-strip .char-tile').forEach((b) => {
+    b.classList.toggle('chosen', b.dataset.id === id);
+    b.setAttribute('aria-selected', b.dataset.id === id);
+  });
 }
 
 function describePicks() {
-  const id = $('pick-character').value || (game && game.character);
+  const id = $('pick-character').value;
   const c = partnerOptions.characters.find((x) => x.id === id);
-  $('partner-desc').textContent = c ? `${c.name}: ${c.personality}` : '';
+  $('partner-desc').textContent = c ? `${c.name}: ${c.personality}` : 'A different character each scene, picked at random.';
+  markCharacterStrip();
 }
 
 function partnerQuery() {
@@ -745,6 +781,7 @@ function partnerQuery() {
 
 function setSetupLocked(locked) {
   $('pick-character').disabled = locked;
+  $('char-strip').classList.toggle('locked', locked);
   $('pick-brain').disabled = locked;
 }
 
@@ -773,16 +810,28 @@ async function loadCharacters() {
   $('char-list').innerHTML = partnerOptions.characters
     .map(
       (c) => `<div class="game character">
-        <h3>${esc(c.name)} <span class="hint">${esc(c.summary)}</span></h3>
+        <div class="char-art${c.builtin ? '' : ' no-img'}">
+          ${c.builtin ? `<img class="char-img" src="/images/characters/${esc(c.id)}.webp" alt="" loading="lazy">` : ''}
+          <span class="name-tag">${esc(c.name)}</span>
+        </div>
+        <p class="char-summary">${esc(c.summary)}</p>
         <p><strong>Voice:</strong> ${esc(c.voice)}</p>
         <p><strong>Personality:</strong> ${esc(c.personality)}</p>
-        <p><strong>Backstory:</strong> ${esc(c.backstory)}</p>
+        ${c.backstory ? `<p><strong>Backstory:</strong> ${esc(c.backstory)}</p>` : ''}
         <div class="tags"><span>${c.builtin ? 'built in' : 'yours'}</span></div>
         <p><button class="play" data-src="/api/characters/${esc(c.id)}/sample">&#9654; Hear ${esc(c.name)}</button>
         ${c.builtin ? '' : `<button class="link delete" data-id="${esc(c.id)}">Delete</button>`}</p>
       </div>`,
     )
     .join('');
+  document.querySelectorAll('#char-list .char-img').forEach((img) => {
+    const art = img.parentElement;
+    img.addEventListener('load', () => {
+      const colour = vividColour(img);
+      if (colour) art.querySelector('.name-tag').style.color = colour;
+    });
+    img.addEventListener('error', () => { art.classList.add('no-img'); img.remove(); });
+  });
   document.querySelectorAll('#char-list .play').forEach((b) => b.addEventListener('click', () => play(b.dataset.src)));
   document.querySelectorAll('#char-list .delete').forEach((b) =>
     b.addEventListener('click', async () => {
@@ -791,6 +840,35 @@ async function loadCharacters() {
       loadCharacters();
     }),
   );
+}
+
+// The portrait's colour pop: the most common hue among its bright, saturated pixels, brightened a
+// little so the name tag stands out on the dark wall.
+function vividColour(img) {
+  const n = 48;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = n;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, n, n);
+  const px = ctx.getImageData(0, 0, n, n).data;
+  const bins = Array.from({ length: 24 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
+  for (let i = 0; i < px.length; i += 4) {
+    const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const v = max / 255, s = max ? (max - min) / max : 0;
+    if (v < 0.45 || s < 0.45) continue;
+    let h = 0;
+    if (max === r) h = ((g - b) / (max - min) + 6) % 6;
+    else if (max === g) h = (b - r) / (max - min) + 2;
+    else h = (r - g) / (max - min) + 4;
+    const bin = bins[Math.floor((h / 6) * 24) % 24];
+    const w = s * v;
+    bin.w += w; bin.r += r * w; bin.g += g * w; bin.b += b * w;
+  }
+  const best = bins.reduce((a, b) => (b.w > a.w ? b : a));
+  if (!best.w) return null;
+  const lift = (c) => Math.round(Math.min(255, (c / best.w) * 1.15 + 20));
+  return `rgb(${lift(best.r)}, ${lift(best.g)}, ${lift(best.b)})`;
 }
 
 let player = null;

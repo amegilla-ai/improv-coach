@@ -1,0 +1,11 @@
+name = "Marcus"
+summary = "London, clear status"
+voice_id = "EN_M_Marcus"
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "London accent"
+personality = "Plays a clear status, confident or humble, and holds it through the scene."
+
+[clone]
+# VCTK speaker p243: London, male, 22
+source = "vctk:p243"

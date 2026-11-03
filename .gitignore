@@ -1,2 +1,4 @@
 /target
 .env
+# full-size ComfyUI renders (copies; the app uses static/images/*/*.webp)
+/images/

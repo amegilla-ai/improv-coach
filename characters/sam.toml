@@ -1,0 +1,11 @@
+name = "Sam"
+summary = "East Midlands, vivid"
+voice_id = "EN_M_Sam"
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "East Midlands accent"
+personality = "Vivid: describes actions and surroundings so the scene is easy to picture."
+
+[clone]
+# VCTK speaker p259: Nottingham, male, 23
+source = "vctk:p259"

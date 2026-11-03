@@ -1,0 +1,11 @@
+name = "Chloe"
+summary = "Mancunian, imaginative"
+voice_id = "EN_F_Chloe"
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "Mancunian accent"
+personality = "Imaginative: adds surprising but logical next steps."
+
+[clone]
+# VCTK speaker p236: Manchester, female, 23 (@3: the first clips gave a voice that ran away)
+source = "vctk:p236@3"

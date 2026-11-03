@@ -565,9 +565,8 @@ pub fn partner_system_prompt(game: &Game, suggestion: &str, character: &Characte
         "You are an improv scene partner, playing the short-form game \"{game_name}\" out loud with \
          one human player (\"the user\").\nSuggestion from the audience: {suggestion}\n\n\
          Partner rules:\n{PARTNER_RULES}\n{funny}\nThe game: {goal}\n\n\
-         You are {name}. Personality: {personality} Backstory: {backstory} \
-         Your personality colours every line. Your backstory is background: bring it in only now \
-         and then, when it fits the scene. The game and the user's offers always come first.\n\
+         You are {name}. Personality: {personality} {backstory}\
+         Your personality colours every line. The game and the user's offers always come first.\n\
          The user plays their own character: don't name them or decide what they do or feel. If \
          they give themselves a name, use it; names you invent are for other people.\n\n\
          Before each of your lines you get a note in round brackets saying what that line must do. \
@@ -582,7 +581,15 @@ pub fn partner_system_prompt(game: &Game, suggestion: &str, character: &Characte
         goal = game.goal.trim(),
         name = character.name,
         personality = character.personality,
-        backstory = character.backstory,
+        backstory = if character.backstory.trim().is_empty() {
+            String::new()
+        } else {
+            format!(
+                "Backstory: {} Your backstory is background: bring it in only now and then, \
+                 when it fits the scene. ",
+                character.backstory.trim()
+            )
+        },
     )
 }
 
@@ -792,7 +799,12 @@ pub(crate) mod tests {
         let g = game("questions-only");
         let p = partner_system_prompt(&g, "a lighthouse", &character("bert"));
         assert!(p.contains("You are Bert."));
-        assert!(p.contains("retired postman"), "the character's backstory");
+        assert!(p.contains("Warm and supportive"), "the character's play style");
+        assert!(!p.contains("Backstory:"), "built-ins have no backstory");
+        let mut own = character("bert");
+        own.backstory = "Keeps bees.".into();
+        let p2 = partner_system_prompt(&g, "a lighthouse", &own);
+        assert!(p2.contains("Backstory: Keeps bees. Your backstory is background"));
         assert!(p.contains(g.goal.trim()));
         assert!(p.contains("square brackets"), "every line can be directed");
         assert!(

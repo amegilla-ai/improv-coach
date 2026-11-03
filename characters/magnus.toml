@@ -1,0 +1,11 @@
+name = "Magnus"
+summary = "Orkney, matter-of-fact"
+voice_id = "EN_M_Magnus"
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "Orkney accent"
+personality = "Matter-of-fact: says things simply and moves the scene forward."
+
+[clone]
+# VCTK speaker p260: Orkney, male, 21
+source = "vctk:p260"

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Design the built-in characters' voices (characters/*.toml) with Qwen3-TTS VoiceDesign and freeze them.
+Characters with a [clone] table are skipped: their voices come from scripts/clone_voices.py.
 
 Needs the casting server (docker compose --profile casting up -d qwen3-voicedesign, port 8021)
 and whisper-server (port 8771) running. Standard library only:
@@ -83,6 +84,8 @@ def main() -> int:
     cast = []
     for f in sorted((ROOT / "characters").glob("*.toml")):
         c = tomllib.loads(f.read_text())
+        if "clone" in c:  # cloned from a recording by scripts/clone_voices.py, not designed
+            continue
         cast.append({"key": f.stem, "id": c["voice_id"], "description": c["voice"]})
     VOICES.mkdir(parents=True, exist_ok=True)
     TAKES.mkdir(parents=True, exist_ok=True)

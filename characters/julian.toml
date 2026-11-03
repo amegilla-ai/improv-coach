@@ -1,7 +1,11 @@
 name = "Julian"
-summary = "Theatrical and can play anything"
+summary = "Southern English, committed"
 voice_id = "EN_M_Actor"
-# Who the voice is (identity only; emotion comes per line). Used to design the voice.
-voice = "A versatile, theatrical British male actor in his forties with a resonant, flexible voice that can play anything"
-personality = "Expansive, a little vain about his range, and utterly committed to every choice, however silly."
-backstory = "Was nearly cast in a Bond film in 1998 and has mentioned it in every conversation since."
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "Southern English accent"
+personality = "Fully committed to whatever character or situation appears, however unusual."
+
+[clone]
+# UK and Ireland English Dialects (OpenSLR 83), southern_male speaker 7049
+source = "dialects:southern_male/7049"

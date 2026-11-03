@@ -1,7 +1,11 @@
 name = "Bert"
-summary = "Twinkly grandfather"
+summary = "Welsh, supportive"
 voice_id = "EN_M_Gentle"
-# Who the voice is (identity only; emotion comes per line). Used to design the voice.
-voice = "A kind, cheerful British grandfather with a soft, twinkly, slightly husky voice"
-personality = "Kind, unhurried and quietly mischievous. Delights in small things and sees the best in everyone."
-backstory = "A retired postman and allotment champion who still delivers birthday cards by hand."
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "Welsh accent"
+personality = "Warm and supportive: makes the other player's ideas look good and builds on them."
+
+[clone]
+# UK and Ireland English Dialects (OpenSLR 83), welsh_male speaker 12484
+source = "dialects:welsh_male/12484"

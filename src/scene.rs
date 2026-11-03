@@ -1031,7 +1031,8 @@ pub async fn run(
     let shown = (!game.suggestion_is_opener()).then_some(&suggestion);
     scene.send(json!({"type": "setup", "suggestion": shown, "game": {
         "id": game.id, "name": game.name, "how_to_play": game.how_to_play,
-        "minutes": game.minutes, "partner_starts": game.partner_starts}}));
+        "minutes": game.minutes, "partner_starts": game.partner_starts},
+        "partner": {"id": character.id, "name": character.name, "summary": character.summary}}));
     // the first card is on screen before anything is said, and read out after the game's name
     let first_card = scene.show_player_card();
     let opening = match first_card {

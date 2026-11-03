@@ -1,0 +1,11 @@
+name = "Orla"
+summary = "Derry, expressive"
+voice_id = "EN_F_Orla"
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "Derry accent"
+personality = "Expressive: reacts to each offer with a strong, clear emotion."
+
+[clone]
+# VCTK speaker p351: Derry, female, 21
+source = "vctk:p351"

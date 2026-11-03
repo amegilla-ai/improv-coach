@@ -1,0 +1,11 @@
+name = "Darren"
+summary = "Brummie, raises stakes"
+voice_id = "EN_M_Darren"
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "Brummie accent"
+personality = "Raises the stakes a little with each line."
+
+[clone]
+# VCTK speaker p256: Birmingham, male, 24
+source = "vctk:p256"

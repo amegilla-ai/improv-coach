@@ -1,7 +1,11 @@
 name = "Diane"
-summary = "Upbeat chat-show energy"
+summary = "Northern English, enthusiastic"
 voice_id = "EN_F_Host"
-# Who the voice is (identity only; emotion comes per line). Used to design the voice.
-voice = "An upbeat, charismatic British woman in her forties with a bright, clear talk-show host voice, warm and quick"
-personality = "Bright, quick and endlessly curious. Loves an audience, asks the follow-up nobody else would, and finds everyone fascinating."
-backstory = "Hosted a late-night local radio phone-in for twenty years and still talks as if the red light is on."
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "Northern English accent"
+personality = "Enthusiastic: treats each offer as a great idea and adds the next step."
+
+[clone]
+# UK and Ireland English Dialects (OpenSLR 83), northern_female speaker 6136
+source = "dialects:northern_female/6136"

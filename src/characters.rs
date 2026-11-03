@@ -23,10 +23,17 @@ pub struct Character {
     /// Who the voice is: used to design it (identity only, never an emotion).
     pub voice: String,
     pub personality: String,
+    /// Optional (the built-ins have none: a vivid backstory pulls every scene its way).
+    #[serde(default)]
     pub backstory: String,
     /// Shipped with the app (cannot be deleted from the page).
     #[serde(default, skip_deserializing)]
     pub builtin: bool,
+}
+
+/// A character picked from `list` by `seed` (None if there are none).
+pub fn random(list: &[Character], seed: u64) -> Option<&Character> {
+    (!list.is_empty()).then(|| &list[(seed % list.len() as u64) as usize])
 }
 
 pub struct CharacterBook {
@@ -160,6 +167,16 @@ mod tests {
         let bert = list.iter().find(|c| c.id == "bert").unwrap();
         assert_eq!(bert.voice_id, "EN_M_Gentle");
         assert!(bert.builtin);
+    }
+
+    #[test]
+    fn random_pick_reaches_every_character() {
+        let list = load_dir(&builtin_dir(), true).unwrap();
+        assert!(random(&[], 7).is_none());
+        let picked: std::collections::HashSet<_> = (0..list.len() as u64)
+            .map(|s| random(&list, s).unwrap().id.clone())
+            .collect();
+        assert_eq!(picked.len(), list.len());
     }
 
     #[test]

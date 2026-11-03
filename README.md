@@ -130,7 +130,7 @@ game by adding a file; `cargo test` checks that every game file loads, and
 `cargo run --release -- drill <game>` plays it against a simulated player and reports how well
 the partner keeps its rules.
 
-| Game | Default character | Mechanics |
+| Game | Drill character | Mechanics |
 |---|---|---|
 | Yes, And | Tom | every line after your first starts "Yes, and" (checked, both sides) |
 | Word at a Time Story | Arthur | one word per turn, 600 ms pauses, the story so far is given to the partner |
@@ -169,7 +169,7 @@ the partner keeps its rules.
 | `summary` | one short line for the game's card (about 30 characters); the full `description` shows on hover |
 | `source` | where the game comes from, when it is someone else's (e.g. "Chris Mead"); shown as a chip on its card |
 | card image | not a field: `static/images/games/<id>.webp` if it exists (made from ComfyUI renders by `scripts/game_images.py`; prompts in docs/game-image-prompts.md); a drill's levels share one |
-| `character` | default partner (a built-in character id from `characters/`) |
+| `character` | the partner for `drill`, the judge and replay, which need the same one every run (a built-in character id from `characters/`); in play the partner is random unless you pick one |
 | `partner_starts` | partner opens after the host's announcement (default: you do) |
 | `suggestions` | style examples: each scene the LLM invents a fresh suggestion in their form, unlike your last 15 (falls back to one of these if the LLM is slow). It is built from random ingredients in `data/scene-ingredients.json` (about 2,000 each of relationships, places and activities, about 500 everyday objects, plus problems, feelings and topics); the game's `ingredients` says which, and without it a random topic. See them with `cargo run --release -- suggest <game> [count]` |
 | `goal` | what the game is, in a sentence or two, for the partner's system prompt |
@@ -275,18 +275,69 @@ Speech recognition, voices, suggestions and the coach are the same whichever bra
 
 ## Characters
 
-A character is the whole partner: a name, a one-line summary, a designed voice, a personality (which
-also decides how they play) and a backstory. Every partner line is spoken in the character's own
-voice with a per-line delivery direction ("[nervous, fast]", "[deadpan]").
+A character is the whole partner: a name, a one-line summary, a voice, a personality (which
+decides how they play) and an optional backstory. Every partner line is spoken in the character's
+own voice with a per-line delivery direction ("[nervous, fast]", "[deadpan]").
 
-- **Built in**, in [characters/](characters/): Tom, Diane, Jess, Arthur, Maya, Julian, Sue, Bert.
-  Each game names one of these as its default.
+The built-ins' personalities are neutral improv play styles ("Raises the stakes a little with each
+line", "Plays it straight: treats unusual ideas as normal"), with no gender, no backstory and nothing
+tied to where the voice is from (2026-11-03, the user's choice): vivid backstories and quirks
+pulled every scene their way, and regional traits read as stereotypes. The accent is in the voice
+only; the partner prompt gets just the name and the play style.
+
+- **Built in**, in [characters/](characters/): 30, each with an accent cloned from an open
+  recording (2026-11-03), listed below. Unless you pick one, every scene gets a random character
+  (built-in or yours), shown under the picker when the scene starts. A game file still names one
+  character, used only by `drill`, the judge and replay.
 - **Yours**: made on the **Characters** page and stored in
   `~/AI/AppData/improv-coach/characters/`. "New character" takes a voice description (who they
   sound like: age, texture, energy, pace; never an emotion) and designs 3 takes to audition. The
   voice designer starts on demand (~30 s the first time, ~1 min in all) and stops after 10 idle
   minutes; the chosen take goes live straight away. Your characters can be deleted (their voice
   files move to `voice-takes/retired/`); built-in ones cannot.
+
+| Character | Summary | Voice id | Speaker | Source |
+|---|---|---|---|---|
+| Aoife | Dublin, specific | EN_F_Aoife | VCTK speaker p288: Dublin, female, 22 | `vctk:p288` |
+| Arjun | Indian English, thoughtful | EN_M_Arjun | VCTK speaker p251: Indian, male, 26 | `vctk:p251@3` |
+| Arthur | Irish, full of wonder | EN_M_Storyteller | UK and Ireland English Dialects (OpenSLR 83), irish_male speaker 4310 | `dialects:irish_male/4310@3` |
+| Bert | Welsh, supportive | EN_M_Gentle | UK and Ireland English Dialects (OpenSLR 83), welsh_male speaker 12484 | `dialects:welsh_male/12484` |
+| Chloe | Mancunian, imaginative | EN_F_Chloe | VCTK speaker p236: Manchester, female, 23 | `vctk:p236@3` |
+| Ciaran | Belfast, optimistic | EN_M_Ciaran | VCTK speaker p292: Belfast, male, 23 | `vctk:p292` |
+| Darren | Brummie, raises stakes | EN_M_Darren | VCTK speaker p256: Birmingham, male, 24 | `vctk:p256` |
+| Diane | Northern English, enthusiastic | EN_F_Host | UK and Ireland English Dialects (OpenSLR 83), northern_female speaker 6136 | `dialects:northern_female/6136` |
+| Ffion | Welsh, sincere | EN_F_Ffion | VCTK speaker p253: Cardiff, female, 22 | `vctk:p253` |
+| Gaz | Geordie, playful | EN_M_Gaz | VCTK speaker p286: Newcastle (Geordie), male, 23 | `vctk:p286` |
+| Hannah | Yorkshire, practical | EN_F_Hannah | VCTK speaker p267: Yorkshire, female, 23 | `vctk:p267` |
+| Isla | Aberdeen, steady | EN_F_Isla | VCTK speaker p249: Aberdeen, female, 22 | `vctk:p249` |
+| Jess | New Zealand, quick-witted | EN_F_Spark | VCTK speaker p335: New Zealand, female, 25 | `vctk:p335@3` |
+| Joe | Cumbrian, observant | EN_M_Joe | VCTK speaker p227: Cumbria, male, 38 | `vctk:p227` |
+| Julian | Southern English, committed | EN_M_Actor | UK and Ireland English Dialects (OpenSLR 83), southern_male speaker 7049 | `dialects:southern_male/7049` |
+| Kelly | Geordie, bold choices | EN_F_Kelly | VCTK speaker p269: Newcastle (Geordie), female, 20 | `vctk:p269` |
+| Leanne | Teesside, relationships | EN_F_Leanne | VCTK speaker p230: Stockton-on-Tees (Teesside), female, 22 | `vctk:p230` |
+| Magnus | Orkney, matter-of-fact | EN_M_Magnus | VCTK speaker p260: Orkney, male, 21 | `vctk:p260` |
+| Marcus | London, clear status | EN_M_Marcus | VCTK speaker p243: London, male, 22 | `vctk:p243` |
+| Maya | South African, honest | EN_F_Grounded | VCTK speaker p314: South African, Cape Town, female, 26 | `vctk:p314@3` |
+| Megan | Canadian, generous | EN_F_Megan | VCTK speaker p303: Canadian (Toronto), female, 24 | `vctk:p303` |
+| Orla | Derry, expressive | EN_F_Orla | VCTK speaker p351: Derry, female, 21 | `vctk:p351` |
+| Padraig | Donegal, gentle | EN_M_Padraig | VCTK speaker p364: Donegal, male, 23 | `vctk:p364` |
+| Priya | Indian English, callbacks | EN_F_Priya | VCTK speaker p248: Indian, female, 23 | `vctk:p248@6` |
+| Rob | Yorkshire, straight | EN_M_Rob | VCTK speaker p270: Yorkshire, male, 21 | `vctk:p270` |
+| Rosie | West Country, curious | EN_F_Rosie | VCTK speaker p239: South-west England, female, 22 | `vctk:p239` |
+| Sam | East Midlands, vivid | EN_M_Sam | VCTK speaker p259: Nottingham, male, 23 | `vctk:p259` |
+| Sue | Scottish, dry | EN_F_Friend | UK and Ireland English Dialects (OpenSLR 83), scottish_female speaker 6136 | `dialects:scottish_female/6136` |
+| Thabo | South African, calm | EN_M_Thabo | VCTK speaker p347: South African (Johannesburg), male, 26 | `vctk:p347@6` |
+| Tom | Australian, says yes fast | EN_M_Everyman | VCTK speaker p326: Australian, Sydney, male, 26 | `vctk:p326` |
+
+Character names are shown as graffiti tags in [Sedgwick Ave Display](https://github.com/googlefonts/sedgwickave)
+(SIL Open Font License, `static/fonts/`), with ligatures off so names like Ffion read correctly.
+
+**Portraits**: `python3 -I scripts/character_images.py` renders the prompts in
+[docs/character-image-prompts.md](docs/character-image-prompts.md) through FLUX.2 Klein 9B in
+ComfyUI (:8188, same model, sampler and seed as the game cards) and writes
+`static/images/characters/<id>.webp` (384 x 384) from the 1024 x 1024 render. With no ids it
+renders only characters without a render; give ids to redo some, `--seed N` to try another seed.
+The Characters page shows the portrait on each built-in card (about 10 s a render).
 
 **What voices can do** (14 test voices designed and listened to, 2026-10-19):
 
@@ -298,7 +349,43 @@ voice with a per-line delivery direction ("[nervous, fast]", "[deadpan]").
   character comes through: listen.
 - Personalities and backstories can be almost anything human; the partner rulebook always applies.
 
-Re-design a built-in character's voice (every take is kept in `voice-takes/` to audition):
+**Accents come from cloning a real speaker.** A built-in character's `[clone]` table names one
+speaker from an open dataset; `scripts/clone_voices.py` joins 10-15 s of that speaker's clips into
+the reference (with the exact words) under the character's existing `voice_id`, and the clone
+service copies the voice, accent included. The speakers are anonymous volunteers, used only as
+characters. The designed voices they replaced are kept in `voice-takes/designed/`.
+
+| Source | Accents | Licence |
+|---|---|---|
+| [CSTR VCTK Corpus 0.92](https://datashare.ed.ac.uk/handle/10283/3443) (Yamagishi, Veaux, MacDonald, University of Edinburgh) | Australian, New Zealand, South African, Indian, Canadian, Irish, Northern Irish, Scottish, Welsh, English; speakers aged 18-29 | CC BY 4.0 |
+| [UK and Ireland English Dialect Speech](https://openslr.org/83) (OpenSLR 83, Demirsahin et al., Google), as [ylacombe/english_dialects](https://huggingface.co/datasets/ylacombe/english_dialects) | Irish (male only), Midlands, northern, Scottish, southern, Welsh | CC BY-SA 4.0 |
+
+```bash
+# Listen to candidate speakers: their reference plus two in-scene lines, nothing frozen
+uv run -q --with pyarrow python -I scripts/clone_voices.py --audition vctk:p374 dialects:welsh_male/6136
+# Then put the one you like in the character's [clone] source and freeze it
+uv run -q --with pyarrow python -I scripts/clone_voices.py --only bert
+```
+
+VCTK speakers are listed in its `speaker-info.txt` (`vctk:p326`); OpenSLR 83 speakers are
+`dialects:<subset>/<speaker_id>`. VCTK files are read out of the corpus zip one at a time (cached
+in `voice-sources/vctk/`); the dialect parquet files go to the central HF cache. Auditions land
+in `voice-takes/auditions/`.
+
+The reference has to be clean or the clone misbehaves: a bad one gives takes that run on for
+about 145 s (the app's length backstop cuts them, but what is left is babble). The first OpenSLR
+references (weather and train announcements with unpunctuated transcripts, digits like "75" spoken
+as words, 1.5 s pauses) ran away on 1-2 lines in 6. The script now keeps only plain-word
+sentences, adds full stops, cuts pauses to 0.3 s, and after freezing speaks 22 partner lines per
+voice; more than one runaway means a bad reference. Some speakers fail whatever clips are used
+(southern 4310, VCTK p323: 9 of 22); others pass with different clips, so `@N` on a source skips
+that speaker's first N usable clips (Arthur, Jess, Maya, Arjun and Chloe use `@3`, Priya and
+Thabo `@6`). For comparison the designed
+voices ran away on 2 of 112 of the same lines (2026-11-03). The check also rebuilds the clone
+service's embedding, which otherwise makes the first line after a change slow.
+
+Re-design a built-in character's voice without an accent (characters with `[clone]` are skipped;
+every take is kept in `voice-takes/` to audition):
 
 ```bash
 (cd docker && docker compose --profile casting up -d qwen3-voicedesign)   # casting server, :8021
@@ -483,6 +570,9 @@ Decisions:
   Who / Where / What partner-starts openers get fresh ingredients each turn (2026-11-03).
 - The coach's rule 5 gained three user-approved checks: listened; gave, not asked; feeling and
   relationship (2026-11-03).
+- Built-in characters each have a different non-American accent, cloned from VCTK and OpenSLR 83
+  speakers (`[clone]` in characters/*.toml, scripts/clone_voices.py) under the same voice ids, so
+  games are unchanged (2026-11-03).
 
 Next steps, in order:
 1. Drill (`cargo run --release -- drill <game>`, run by the user) and voice-test the new games
@@ -508,7 +598,10 @@ Known limits:
 - First, Second, Third Idea: the partner sometimes praises an idea ("how ambitious!"), which is
   mild judging. Watch for it.
 - The partner reuses the shape of its own earlier lines ("Yes, and we can...").
-- Voices: designed voices cannot do accents (see Characters).
+- Voices: designed voices cannot do accents, so the built-in characters' accents are cloned from
+  open recordings (see Characters). Not yet heard by ear in a scene. The clones copy
+  the speaker's age as well as the accent: VCTK speakers are 18-29, so Tom, Jess and Maya sound
+  young, and an older character needs an older speaker.
 - Some card images miss a detail of their prompt (Yes/No Story has two thumbs up; Good, Bad, Weird
   Advice has no googly eyes). Redo with a new seed and rerun scripts/game_images.py.
 - Echo with the HDMI monitor speakers is untested (scenes so far used earbuds). Keep "Let me

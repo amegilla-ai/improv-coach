@@ -1,0 +1,11 @@
+name = "Rosie"
+summary = "West Country, curious"
+voice_id = "EN_F_Rosie"
+# The voice is cloned from the [clone] recording (scripts/clone_voices.py), which is where
+# the accent comes from. Personality is a play style; no backstory (it pulls scenes its way).
+voice = "West Country accent"
+personality = "Curious: explores the other player's idea by adding discoveries about it."
+
+[clone]
+# VCTK speaker p239: South-west England, female, 22
+source = "vctk:p239"

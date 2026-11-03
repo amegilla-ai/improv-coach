@@ -26,9 +26,11 @@ for why the latency-related settings are what they are; re-measure before changi
   README "Partner brain".
 - Games are data (`games/*.toml`); `src/games.rs` validates them. Write and change them as
   `docs/game-rules.md` says, and check a change with `cargo run --release -- drill <game>`.
-- Characters are data too: built-ins in `characters/*.toml` (games name one as default), the
+- Characters are data too: built-ins in `characters/*.toml` (a game names one, for drill/judge/replay; play is random unless picked), the
   user's own in `~/AI/AppData/improv-coach/characters/` (made on the Characters page). Voice ids:
   built-ins `EN_<M|F>_<Name>`, user characters `EN_C_<Name>` (the EN_ prefix sets English).
+  Built-in voices are cloned from open recordings for their accents (`[clone]` table,
+  `scripts/clone_voices.py`, README "Characters"): VoiceDesign cannot do accents.
 - Skillz Drillz (drills that train one skill) are game files with a `[skill]` table; the user's
   spec and build order are in `drillz-plan.md`. They are the top section of the Play page.
 - Games adapted from Chris Mead's exercise list carry `source = "Chris Mead"`. No game has the

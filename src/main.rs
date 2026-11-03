@@ -220,7 +220,21 @@ async fn main() -> Result<()> {
             "/style.css",
             get(|| async { static_file("text/css", include_str!("../static/style.css")) }),
         )
+        .route(
+            "/fonts/sedgwick-ave-display.ttf",
+            get(|| async {
+                // Sedgwick Ave Display, SIL Open Font License (static/fonts/SedgwickAveDisplay-OFL.txt)
+                (
+                    [
+                        (header::CONTENT_TYPE, "font/ttf"),
+                        (header::CACHE_CONTROL, "max-age=86400"),
+                    ],
+                    &include_bytes!("../static/fonts/SedgwickAveDisplay-Regular.ttf")[..],
+                )
+            }),
+        )
         .route("/images/games/{file}", get(game_image))
+        .route("/images/characters/{file}", get(character_image))
         .route("/api/games", get(list_games))
         .route("/api/partners", get(partners))
         .route(
@@ -271,13 +285,24 @@ fn err(status: StatusCode, msg: impl ToString) -> Response {
 /// Card images, one per game id (made by scripts/game_images.py from ComfyUI renders).
 const GAME_IMAGES: &str = "static/images/games";
 
+/// Character portraits, one per character id (made by scripts/character_images.py).
+const CHARACTER_IMAGES: &str = "static/images/characters";
+
 /// A game's card image, read from disk so a replaced image shows without a rebuild.
 async fn game_image(Path(file): Path<String>) -> Response {
+    webp_image(GAME_IMAGES, &file)
+}
+
+async fn character_image(Path(file): Path<String>) -> Response {
+    webp_image(CHARACTER_IMAGES, &file)
+}
+
+fn webp_image(dir: &str, file: &str) -> Response {
     let id = file.strip_suffix(".webp").unwrap_or_default();
     if id.is_empty() || !id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
         return err(StatusCode::NOT_FOUND, "no such image");
     }
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(GAME_IMAGES).join(&file);
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(dir).join(file);
     match std::fs::read(path) {
         Ok(bytes) => (
             [(header::CONTENT_TYPE, "image/webp"), (header::CACHE_CONTROL, "no-cache")],
@@ -553,9 +578,14 @@ async fn scene_ws(
             character: q.character,
         }
         .validated(book.all());
-        let id = partner.character.as_deref().unwrap_or(&game.character);
-        let Some(character) = book.get(id).cloned() else {
-            return err(StatusCode::NOT_FOUND, format!("no character {id:?}"));
+        // No choice: a random character each scene (the game's own `character` is for drill,
+        // judge and replay, which need the same partner every run).
+        let picked = match partner.character.as_deref() {
+            Some(id) => book.get(id),
+            None => characters::random(book.all(), suggest::random_seed()),
+        };
+        let Some(character) = picked.cloned() else {
+            return err(StatusCode::NOT_FOUND, "no characters");
         };
         character
     };
@@ -636,11 +666,83 @@ async fn list_characters(State(s): State<Arc<AppState>>) -> Json<Vec<Character>>
     Json(s.characters.read().unwrap().all().to_vec())
 }
 
+/// The character saying a short line in their cloned voice (the reference clip is a stranger's
+/// recording, not how the clone sounds). Made once and kept in voice-samples/ until the reference
+/// changes; the reference itself if the clone service is down.
 async fn character_sample(State(s): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
     let Some(c) = s.characters.read().unwrap().get(&id).cloned() else {
         return err(StatusCode::NOT_FOUND, "no such character");
     };
-    wav_file(&s.voices_dir.join(format!("{}.wav", c.voice_id)))
+    let reference = s.voices_dir.join(format!("{}.wav", c.voice_id));
+    let cached = s
+        .voices_dir
+        .with_file_name("voice-samples")
+        .join(format!("{}.wav", c.voice_id));
+    let modified = |p: &std::path::Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    if modified(&cached).is_some() && modified(&cached) >= modified(&reference) {
+        return wav_file(&cached);
+    }
+    match sample_line(&s.services, &c).await {
+        Ok(wav) => {
+            if let Some(dir) = cached.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let _ = std::fs::write(&cached, &wav);
+            ([(header::CONTENT_TYPE, "audio/wav")], wav).into_response()
+        }
+        Err(e) => {
+            tracing::warn!("voice sample for {id}: {e:#}");
+            wav_file(&reference)
+        }
+    }
+}
+
+async fn sample_line(svc: &Services, c: &Character) -> Result<Vec<u8>> {
+    use futures_util::StreamExt;
+    let text = format!(
+        "Hi, I'm {}. Give me a suggestion and let's make something up together.",
+        c.name
+    );
+    let stream = tts::speak(
+        &svc.http,
+        &svc.tts,
+        games::TtsEngine::Qwen3,
+        &c.voice_id,
+        &text,
+        Some("warm, friendly"),
+    )
+    .await?;
+    let mut stream = std::pin::pin!(stream);
+    // Same backstop as a scene: more audio than the words could need is a runaway take.
+    let words = text.split_whitespace().count() as f64;
+    let max_bytes = ((4.0 + 0.8 * words) * tts::SAMPLE_RATE as f64) as usize * 2;
+    let mut pcm = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        pcm.extend_from_slice(&chunk?);
+        anyhow::ensure!(pcm.len() <= max_bytes, "the sample ran away");
+    }
+    pcm.truncate(pcm.len() & !1);
+    Ok(wav_bytes(&pcm))
+}
+
+/// 24 kHz mono 16-bit PCM as a WAV file.
+fn wav_bytes(pcm: &[u8]) -> Vec<u8> {
+    let rate = tts::SAMPLE_RATE;
+    let mut w = Vec::with_capacity(44 + pcm.len());
+    w.extend_from_slice(b"RIFF");
+    w.extend_from_slice(&(36 + pcm.len() as u32).to_le_bytes());
+    w.extend_from_slice(b"WAVEfmt ");
+    w.extend_from_slice(&16u32.to_le_bytes());
+    w.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    w.extend_from_slice(&1u16.to_le_bytes()); // mono
+    w.extend_from_slice(&rate.to_le_bytes());
+    w.extend_from_slice(&(rate * 2).to_le_bytes());
+    w.extend_from_slice(&2u16.to_le_bytes());
+    w.extend_from_slice(&16u16.to_le_bytes());
+    w.extend_from_slice(b"data");
+    w.extend_from_slice(&(pcm.len() as u32).to_le_bytes());
+    w.extend_from_slice(pcm);
+    w
 }
 
 fn wav_file(path: &std::path::Path) -> Response {
@@ -752,5 +854,20 @@ async fn delete_character(State(s): State<Arc<AppState>>, Path(id): Path<String>
             StatusCode::NO_CONTENT.into_response()
         }
         Err(e) => err(StatusCode::BAD_REQUEST, format!("{e:#}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wav_bytes_has_a_valid_header() {
+        let w = wav_bytes(&[0u8; 480]);
+        assert_eq!(w.len(), 44 + 480);
+        assert_eq!(&w[0..4], b"RIFF");
+        assert_eq!(u32::from_le_bytes(w[4..8].try_into().unwrap()), 36 + 480);
+        assert_eq!(u32::from_le_bytes(w[24..28].try_into().unwrap()), tts::SAMPLE_RATE);
+        assert_eq!(u32::from_le_bytes(w[40..44].try_into().unwrap()), 480);
     }
 }
