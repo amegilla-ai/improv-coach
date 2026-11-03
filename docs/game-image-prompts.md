@@ -111,7 +111,7 @@ A chimera with a lion's head, a goat's head and a serpent tail, each head breath
 A gentle tree giant with a kind face in its bark and a qilin, a scaly deer-like creature with one horn and a flowing mane, sitting close at a small table; the tree giant leans in to listen, a soft glowing heart of light between them. Graffiti street-art mural spray-painted on a dark brick wall at night, thick black outlines, spray-paint drips and overspray haze, bold flat fills, blacklight glow. Colour pop: soft rose pink, with warm amber accents. Cartoonish, expressive, friendly creature faces. One bold centred subject, large and readable at thumbnail size, strong silhouettes, simple shapes, dark wall space around the edges, purely pictorial artwork.
 ```
 
-## 17. Who Are We to Each Other? (`who-card / who-are-we`)
+## 17. Who Are We to Each Other? (`who-card / who-are-we / character-intro`)
 
 ```
 A werewolf and a kappa, a turtle-like river creature with a water-filled dish on its head, joined by a glowing dotted line, a face-down playing card at their feet. Graffiti street-art mural spray-painted on a dark brick wall at night, thick black outlines, spray-paint drips and overspray haze, bold flat fills, blacklight glow. Colour pop: lavender, with lime accents. Cartoonish, expressive, friendly creature faces. One bold centred subject, large and readable at thumbnail size, strong silhouettes, simple shapes, dark wall space around the edges, purely pictorial artwork.
@@ -211,4 +211,16 @@ A cheerful sea serpent sipping from a tiny teacup while a spiral staircase of te
 
 ```
 A wise sphinx and a mermaid passing a glowing golden thread between them, the thread looping round the whole scene and tying back to a pocket watch and a little framed portrait they held at the start. Graffiti street-art mural spray-painted on a dark brick wall at night, thick black outlines, spray-paint drips and overspray haze, bold flat fills, blacklight glow. Colour pop: electric plum, with neon lemon accents. Cartoonish, expressive, friendly creature faces. One bold centred subject, large and readable at thumbnail size, strong silhouettes, simple shapes, dark wall space around the edges, purely pictorial artwork.
+```
+
+## 34. Yes, Let's (`yes-lets`)
+
+```
+Two cheerful brownies, small shaggy house spirits, high-fiving on top of a wobbly tower of paint pots, ladders and bunting they are building together, both mid-cheer. Graffiti street-art mural spray-painted on a dark brick wall at night, thick black outlines, spray-paint drips and overspray haze, bold flat fills, blacklight glow. Colour pop: hot tangerine orange, with electric violet accents. Cartoonish, expressive, friendly creature faces. One bold centred subject, large and readable at thumbnail size, strong silhouettes, simple shapes, dark wall space around the edges, purely pictorial artwork.
+```
+
+## 35. One Line Each (`one-line-each`)
+
+```
+A long-necked lake monster and a tiny bat-winged gargoyle sitting face to face, a single glowing ribbon passing back and forth between their mouths and looping back to a little lantern where it began. Graffiti street-art mural spray-painted on a dark brick wall at night, thick black outlines, spray-paint drips and overspray haze, bold flat fills, blacklight glow. Colour pop: neon jade green, with candy pink accents. Cartoonish, expressive, friendly creature faces. One bold centred subject, large and readable at thumbnail size, strong silhouettes, simple shapes, dark wall space around the edges, purely pictorial artwork.
 ```

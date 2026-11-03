@@ -14,6 +14,8 @@ suggestions = [
   "we believe soup is a dessert",
   "we think the moon is too bright",
 ]
+# the suggestion is built from one random topic and object (data/scene-ingredients.json)
+ingredients = ["topic", "object"]
 goal = "You and the user are two friends who share the unusual opinion in the suggestion and feel the rest of the world does not understand. You agree with everything the user says about it and build on it together."
 coach_focus = "Building and escalation as a pair: agreeing with your partner's idea and taking it one clear step further, so the shared idea grows instead of the two of you making separate points."
 

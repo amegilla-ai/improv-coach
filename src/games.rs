@@ -55,6 +55,8 @@ pub enum Check {
     OneWord,
     /// Everything is said aloud: no [bracketed] or *starred* actions after the direction.
     Spoken,
+    /// One sentence; a short interjection ("Oh.") does not count as a second (rules.rs).
+    OneSentence,
 }
 
 /// What the partner's next line must do.
@@ -268,6 +270,7 @@ pub fn card_word(category: &str) -> &'static str {
         "activity" => "activity",
         "feeling" => "feeling",
         "problem" => "problem",
+        "object" => "object",
         _ => "topic",
     }
 }

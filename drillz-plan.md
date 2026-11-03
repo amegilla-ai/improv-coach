@@ -5,12 +5,13 @@
 > card drills (level 1) and partner-starts drills (level 2) for Who, Where and What; One Word POV
 > (level 3, topic card); First, Second, Third Idea; Good, Bad, Weird Advice; Yes/No Story;
 > Weirdos (two levels); Action, Detail, Emotion and Paint the Picture (Make It More Specific);
-> level 1 of Heighten the Pattern (Heightening Game) and Don't Lose the Thread (Reincorporation
-> Drill), 2026-11-03, with score rubrics.
+> level 1 of Heighten the Pattern (Heightening Game), Don't Lose the Thread levels 1-2
+> (Reincorporation Drill, One Line Each) and Who level 3 (Character Intro), 2026-11-03, with
+> score rubrics.
 > Agreed 2026-11-02: drills are quick reps of one skill, levelled (1 show it with a card, you
 > start; 2 the partner starts, you react; 3 invent from a topic card; 4 who+where+what in one
 > line; 5 under pressure); no timers; no drill has the partner play badly on purpose. Still to
-> build: level 2 of Heighten the Pattern and Don't Lose the Thread, Three-Line to Full Scene. See README
+> build: level 2 of Heighten the Pattern, Three-Line to Full Scene. See README
 > "Skillz Drillz".
 
 Build Skillz Drillz as a new tab in the existing improv-coach application.

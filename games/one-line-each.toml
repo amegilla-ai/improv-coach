@@ -1,0 +1,52 @@
+name = "One Line Each"
+summary = "One sentence, pick up a detail"
+description = "A scene where every line, yours and your partner's, is one sentence that picks up a specific detail from the line before. The last line brings back the opening. Trains listening and reincorporation."
+how_to_play = "You start the scene. Every line is one sentence: pick up one specific detail from what your partner just said and build on it. Keep your opening in mind, and in your last line bring something from it back."
+minutes = 3
+character = "sue"
+partner_starts = false
+# the user's line is the 13th and last
+max_lines = 13
+suggestions = [
+  "two sisters in a garden centre",
+  "a teacher and a pupil in a lost property cupboard",
+  "two neighbours at a car boot sale",
+  "a vet and a pet owner in a waiting room",
+  "two cousins on a pier",
+]
+# the suggestion is built from one random relationship and place (data/scene-ingredients.json)
+ingredients = ["relationship", "location"]
+goal = "A scene in one-sentence lines, each growing from a specific detail of the line before, that ends by returning to its opening."
+coach_focus = "Listening and reincorporation: each line picks up a specific detail from the partner's last line, in one sentence, and the ending brings back something from the opening."
+
+[skill]
+target = "listening"
+mode = "scene"
+level = 2
+objective = "In one sentence each line, pick up a specific detail from your partner's last line and build on it, and close the scene by bringing back something from its opening."
+family = "Don't Lose the Thread"
+step = "one sentence each, you start"
+rubric = [
+  "lines ignore the details of the line before, and nothing from the opening returns",
+  "some lines pick up a detail, but most start fresh, and the ending is new material",
+  "most lines pick up a specific detail, and the ending touches the opening",
+  "nearly every line picks up a specific detail, and the last line brings back the opening",
+  "every line grows from the one before, and the last line closes the loop the opening started",
+]
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+lines = [1, 5]
+say = "The user just said: \"{added}\". Pick up one specific detail from it and build on it."
+check = "one_sentence"
+
+[[move]]
+lines = [6, 999]
+say = "The user just said: \"{added}\". Pick up one specific detail from it, and tie it to something from the very start of the scene."
+check = "one_sentence"
+
+[player]
+check = "one_sentence"
+
+[drill]
+breaks = ["I love this place. We came here every summer. Do you remember?", "No idea. Let's go home now. I'm tired."]

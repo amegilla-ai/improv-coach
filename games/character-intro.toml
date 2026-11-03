@@ -1,0 +1,44 @@
+name = "Who Are We? Character Intro"
+summary = "Show who you are, unsaid"
+description = "You start a scene from a place and a feeling. In your first two lines, show who you are (your job, your age or who you are to your partner) without saying it, and hold the feeling."
+how_to_play = "The suggestion gives you a place and a feeling. You start. In your first two lines, show who you are through how you talk and what you care about: your job, your age, or who you are to your partner. Don't announce it. Hold the feeling throughout."
+minutes = 2
+character = "jess"
+partner_starts = false
+max_lines = 8
+suggestions = [
+  "nervous, at a bus stop",
+  "proud, in a kitchen",
+  "fed up, in a car park",
+  "excited, in a hospital waiting room",
+  "embarrassed, at a supermarket checkout",
+]
+# the suggestion is built from one random place and feeling (data/scene-ingredients.json);
+# never a relationship, which the user decides
+ingredients = ["location", "feeling"]
+goal = "A short scene the user starts, in the place and with the feeling from the suggestion. The user decides who they are; you discover it from how they talk and play along."
+coach_focus = "Character initiation: making clear who you are (job, age or relationship to your partner) in your first two lines without stating it, while holding one feeling."
+
+[skill]
+target = "initiation"
+mode = "scene"
+level = 3
+objective = "In your first two lines, make clear who you are (your job, your age or who you are to your partner) without stating it, while holding the feeling from the suggestion."
+family = "Who Are We to Each Other?"
+step = "your character, you start"
+rubric = [
+  "who you are stays unclear, or you state it outright",
+  "a hint of who you are, but vague, or the feeling is missing",
+  "one of job, age or relationship comes across, and the feeling comes and goes",
+  "who you are is clear from how you talk by your second line, and the feeling holds",
+  "who you are is unmistakable within two lines without being said, and the feeling colours every line",
+]
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+lines = [1, 1]
+say = "React to who the user seems to be, accepting it as true, and give them one small reason to show more of themselves. Leave what they are unsaid."
+
+[[move]]
+lines = [2, 999]
+say = "React to what the user just said, in the scene, and add one small thing that fits who they are."

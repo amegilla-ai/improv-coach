@@ -14,6 +14,8 @@ suggestions = [
   "a chipped teapot",
   "a ship in a bottle",
 ]
+# the suggestion is built from one random object (data/scene-ingredients.json)
+ingredients = ["object"]
 goal = "A detail-building drill, not a scene. You and the user take turns adding one detail to the same imaginary object, from the suggestion, so its look, feel and history build up. Every detail follows from what has already been said."
 coach_focus = "Specificity: concrete, sensory details that follow from the ones before (if this is true, what else is true?), building one coherent object rather than a list."
 

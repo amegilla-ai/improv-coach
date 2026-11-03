@@ -12,6 +12,8 @@ suggestions = [
   "First line: \"Pass me the screwdriver.\" Last line: \"And that is why I can't swim.\"",
   "First line: \"Who ordered the soup?\" Last line: \"We'll always have Swindon.\"",
 ]
+# the suggestion is built from one random relationship and object (data/scene-ingredients.json)
+ingredients = ["relationship", "object"]
 end_on_last_line = true
 goal = "The suggestion gives a first line and a last line. Together you improvise a scene that travels, step by step, from the first line to the last one. The user opens with the first line and lands the last line to end the scene."
 coach_focus = "Steering without forcing: each line moves the scene one truthful step towards the last line, so it lands as earned rather than crammed in."

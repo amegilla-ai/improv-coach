@@ -112,10 +112,14 @@ levels (1 you start, 2 the partner starts and you react, 3-5 still to build). So
 - Heighten the Pattern (escalation): level 1 Heightening Game, the partner reveals one unusual
   thing at line 3 and you take it one logical step further every line.
 - Don't Lose the Thread (listening): level 1 Reincorporation Drill, the partner's first line names
-  a person and an object; you bring them back, use them, and close on one.
-Thirteen of the games and drills came from Chris Mead's exercise list (`source = "Chris Mead"`, shown
-as a chip on the card). Still to come: more levels of Heighten the Pattern (Object Justification) and
-Don't Lose the Thread (One Line Each), and Three-Line to Full Scene. No timers (the user's choice).
+  a person and an object; you bring them back, use them, and close on one. Level 2 One Line Each:
+  you start, every line is one sentence (checked) that picks up a detail of the last, and your
+  last line brings back the opening.
+- Who Are We to Each Other? level 3, Character Intro: from a place and a feeling, you show who
+  you are (job, age or relationship) in your first two lines without saying it.
+Fourteen of the games and drills came from Chris Mead's exercise list (`source = "Chris Mead"`, shown
+as a chip on the card). Still to come: Heighten the Pattern level 2 (Object Justification) and
+Three-Line to Full Scene. No timers (the user's choice).
 
 ## Games
 
@@ -154,6 +158,9 @@ the partner keeps its rules.
 | Taxi Driver | Julian | partner opens as a big character driving a taxi (the suggestion); you play close to yourself; it reacts to your exact words (`{added}`) |
 | Say One Thing, Do Another | Sue | a dramatic situation, but you talk only about an everyday topic (a random one from the ingredients) |
 | Heightening Game | Bert | Skillz Drillz (escalation 1, family "Heighten the Pattern"): an everyday scene; the partner reveals one unusual thing on its second line, then accepts each step you take (`{added}`); 12 lines |
+| Yes, Let's | Diane | the partner suggests a first step ("Let's..."); every line after starts "Yes, let's" (checked both sides), treats the last idea as done and adds the next step (`{added}`) |
+| One Line Each | Sue | Skillz Drillz (listening 2, "Don't Lose the Thread"): you start; one sentence a line (checked both sides), each picking up a detail of the last; your 7th line closes on the opening |
+| Character Intro | Jess | Skillz Drillz (initiation 3, "Who Are We to Each Other?"): you start from a place and a feeling and show who you are in two lines, unsaid; 8 lines |
 | Reincorporation Drill | Arthur | Skillz Drillz (listening 1, family "Don't Lose the Thread"): the partner opens naming a person and an object, builds without new people, and from its 6th line brings one back; 14 lines |
 
 | Field | Meaning |
@@ -164,7 +171,7 @@ the partner keeps its rules.
 | card image | not a field: `static/images/games/<id>.webp` if it exists (made from ComfyUI renders by `scripts/game_images.py`; prompts in docs/game-image-prompts.md); a drill's levels share one |
 | `character` | default partner (a built-in character id from `characters/`) |
 | `partner_starts` | partner opens after the host's announcement (default: you do) |
-| `suggestions` | style examples: each scene the LLM invents a fresh suggestion in their form, unlike your last 15 (falls back to one of these if the LLM is slow). It is built from random ingredients in `data/scene-ingredients.json` (about 2,000 each of relationships, places and activities, plus problems, feelings and topics); the game's `ingredients` says which, and without it a random topic. See them with `cargo run --release -- suggest <game> [count]` |
+| `suggestions` | style examples: each scene the LLM invents a fresh suggestion in their form, unlike your last 15 (falls back to one of these if the LLM is slow). It is built from random ingredients in `data/scene-ingredients.json` (about 2,000 each of relationships, places and activities, about 500 everyday objects, plus problems, feelings and topics); the game's `ingredients` says which, and without it a random topic. See them with `cargo run --release -- suggest <game> [count]` |
 | `goal` | what the game is, in a sentence or two, for the partner's system prompt |
 | `coach_focus` | the skill the game trains, for the coach (not the partner) |
 | `[[move]]` `say`, `check`, `starts_with`, `lines` | what the partner's next line must do (sent fresh each turn), how code checks it, and for which of its lines |
@@ -445,15 +452,16 @@ cargo clippy --all-targets -- -D warnings
 
 ## Status (2026-11-03)
 
-Working: 36 games and drills (19 games, 17 drill levels), the host announcement, fresh suggestions
+Working: 39 games and drills (20 games, 19 drill levels), the host announcement, fresh suggestions
 built from random ingredients, barge-in, mid-line pauses, cues, characters (including creating
 your own), transcripts, latency metrics, session history with a full text trace per scene,
 heart/skull ratings, the coach, the judge, and the Play page: Skillz Drillz cards first (one per
 drill, its levels on the drill's page), the longer games below, each card with a one-line
 `summary` and a neon graffiti image of mythical creatures. Listen only works in every game. 78
-unit tests pass; `cargo clippy --all-targets -- -D warnings` is clean. The thirteen games and
-drills from Chris Mead's list (added 2026-11-02) and the Heightening Game and Reincorporation
-Drill (2026-11-03, ideas from improvz) have not been voice-tested or drilled yet.
+unit tests pass; `cargo clippy --all-targets -- -D warnings` is clean. The games and drills
+from Chris Mead's list (added 2026-11-02) and the five from the improvz ideas (Heightening Game,
+Reincorporation Drill, Yes, Let's, One Line Each, Character Intro; 2026-11-03) have not been
+voice-tested or drilled yet.
 
 Decisions:
 - Games are played with the local Gemma partner. Claude Haiku 5.5 stays as an option but is not
@@ -470,21 +478,24 @@ Decisions:
 - Card images: one mythical creature (or pair) and colour pop per game, made in ComfyUI at
   1152 x 864 from docs/game-image-prompts.md, shrunk by scripts/game_images.py (2026-11-02).
 - A drill can carry a `rubric`: five score anchors, adapted from docs/coaching-criteria.md, that
-  the coach scores against instead of the general scale; the coach's own rules are unchanged
-  (2026-11-03).
+  the coach scores against instead of the general scale (2026-11-03).
+- Every game names its suggestion `ingredients` (a topic alone gave the same few ideas), and the
+  Who / Where / What partner-starts openers get fresh ingredients each turn (2026-11-03).
+- The coach's rule 5 gained three user-approved checks: listened; gave, not asked; feeling and
+  relationship (2026-11-03).
 
 Next steps, in order:
 1. Drill (`cargo run --release -- drill <game>`, run by the user) and voice-test the new games
    and drills: Superhero, Superhero; Action, Detail, Emotion; What You Just Said...; Good, Bad,
    Weird Advice; Weirdos; Paint the Picture; Yes/No Story; One Word POV; Truth Tellers; Taxi
-   Driver; Say One Thing, Do Another; Heightening Game; Reincorporation Drill.
+   Driver; Say One Thing, Do Another; Heightening Game; Reincorporation Drill; Yes, Let's; One
+   Line Each; Character Intro.
 2. Voice-test the secret card drills and check the coach's per-card table against the transcript.
 3. More from Chris Mead's list: Repeat & Add (needs a "repeats the last line" check, for Don't
    Lose the Thread), Mapping, Old Job New Job, When Harry Met Sally, Scene Study, Tell Them the
    Truth.
-4. From the improvz ideas (docs/ideas-from-improvz.md), in order: Yes, Let's; One Line Each
-   (Don't Lose the Thread level 2, needs a one-sentence check) and Character Intro (a Who level);
-   Object Justification (Heighten the Pattern level 2); then Emotional Quadrants, Environment
+4. From the improvz ideas (docs/ideas-from-improvz.md), in order: Object Justification (Heighten
+   the Pattern level 2); then Emotional Quadrants, Environment
    Build, Conducted Story, Complaints Department, Columns. Give the older drills rubrics from
    docs/coaching-criteria.md.
 5. Drill levels 4-5, then Three-Line to Full Scene (`drillz-plan.md`).

@@ -11,6 +11,8 @@ suggestions = [
   "a library that has banned silence",
   "the final of a competitive gardening show",
 ]
+# the suggestion is built from one random relationship and place (data/scene-ingredients.json)
+ingredients = ["relationship", "location"]
 max_lines = 26
 goal = "A real scene in which each line starts with the next letter of the alphabet, from A to Z. The scene matters more than the letter: the letter should sound natural."
 coach_focus = "Listening and natural lines: each line starts with the right letter yet still sounds like something a person would say, and builds on the last line."

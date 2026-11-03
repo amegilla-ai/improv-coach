@@ -12,6 +12,8 @@ suggestions = [
   "the last slice of birthday cake",
   "assembling a tent in the rain",
 ]
+# the suggestion is built from one random relationship and activity (data/scene-ingredients.json)
+ingredients = ["relationship", "activity"]
 cues = ["joy", "jealousy", "terror", "boredom", "outrage", "deep sadness", "smug pride", "panic", "romantic longing", "suspicion"]
 cue_label = "emotion"
 cue_every_secs = 45

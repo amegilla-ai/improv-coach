@@ -13,6 +13,8 @@ suggestions = [
   "Grandma's secret recipe",
   "a robot who wanted a holiday",
 ]
+# the suggestion is built from one random place and object (data/scene-ingredients.json)
+ingredients = ["location", "object"]
 goal = "You and the user tell a story one word each, taking turns. Follow where the user's words take it."
 coach_focus = "Following, not steering: saying the next natural word, keeping the story grammatical, never planning ahead."
 

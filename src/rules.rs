@@ -273,6 +273,9 @@ impl LineRule {
             Some(Check::OneWord) if words(&text).len() != 1 => {
                 return Err("Say exactly one word.".into());
             }
+            Some(Check::OneSentence) if sentences(&text).len() > 1 => {
+                return Err("Say exactly one sentence.".into());
+            }
             _ => {}
         }
         if let Some(phrase) = &self.starts_with
@@ -300,6 +303,11 @@ impl LineRule {
         }
         if self.check == Some(Check::OneWord) {
             text = first_word(&text)?;
+        }
+        if self.check == Some(Check::OneSentence) {
+            // keep everything up to the end of the first real sentence
+            let first = sentences(&text).into_iter().next()?;
+            text = text[..first.1].trim().to_string();
         }
         if let Some(phrase) = &self.starts_with
             && !opens_with(&text, phrase)
@@ -346,6 +354,9 @@ impl LineRule {
             Some(Check::Statement) if text.contains('?') => {
                 return Some("a question, not a statement".into());
             }
+            Some(Check::OneSentence) if sentences(text).len() > 1 => {
+                return Some("more than one sentence".into());
+            }
             Some(Check::Letter) => {
                 if let Some(l) = self.letter
                     && !starts_with_letter(text, l)
@@ -362,6 +373,50 @@ impl LineRule {
         }
         None
     }
+}
+
+/// Words a sentence needs to count: "Oh." or "Yes, dear." before a sentence is not a second one.
+const SENTENCE_WORDS: usize = 3;
+
+/// The real sentences in `text`, as (start, end) byte ranges: split after ".", "!" or "?" that is
+/// followed by a space, with pieces under SENTENCE_WORDS words joined to the sentence after them
+/// (or before, at the end). Titles such as "Mr." do not end a sentence.
+fn sentences(text: &str) -> Vec<(usize, usize)> {
+    const TITLES: &[&str] = &["mr.", "mrs.", "ms.", "dr.", "st.", "prof."];
+    let mut pieces = Vec::new();
+    let mut start = 0;
+    let bytes = text.as_bytes();
+    for (i, c) in text.char_indices() {
+        let next_is_space = bytes.get(i + 1).is_some_and(|b| b.is_ascii_whitespace());
+        if matches!(c, '.' | '!' | '?') && next_is_space {
+            let piece = &text[start..=i];
+            let last = piece.split_whitespace().last().unwrap_or("").to_lowercase();
+            if !TITLES.contains(&last.as_str()) {
+                pieces.push((start, i + 1));
+                start = i + 1;
+            }
+        }
+    }
+    if !text[start..].trim().is_empty() {
+        pieces.push((start, text.len()));
+    }
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    let mut pending: Option<usize> = None;
+    for (s, e) in pieces {
+        let s = pending.take().unwrap_or(s);
+        if words(&text[s..e]).len() < SENTENCE_WORDS {
+            pending = Some(s);
+        } else {
+            out.push((s, e));
+        }
+    }
+    if let Some(s) = pending {
+        match out.last_mut() {
+            Some(last) => last.1 = text.len(),
+            None => out.push((s, text.len())),
+        }
+    }
+    out
 }
 
 /// Lower-case words without punctuation ("Yes, and..." -> ["yes", "and"]).
@@ -643,6 +698,20 @@ mod tests {
             y.repair("I sank it.").as_deref(),
             Some("Yes, and I sank it.")
         );
+
+        let one = rule(Some(Check::OneSentence), None, None);
+        assert!(one.verify("Oh. The red hat was your mother's, Mr. Hale.").is_ok());
+        assert!(one.verify("The hat was hers. She wore it to the races.").is_err());
+        assert_eq!(
+            one.repair("The hat was hers. She wore it to the races.").as_deref(),
+            Some("The hat was hers.")
+        );
+        assert_eq!(
+            one.player_break("I found the hat. It was in the shed.").as_deref(),
+            Some("more than one sentence")
+        );
+        assert!(one.player_break("Yes, dear. It was in the shed.").is_none());
+        assert!(one.player_break("It was in the shed, wasn't it, dear?").is_none());
 
         let sp = rule(Some(Check::Spoken), None, None);
         assert!(sp.verify("Here, take this. Careful, it's heavy.").is_ok());

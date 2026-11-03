@@ -13,6 +13,8 @@ suggestions = [
   "a very nervous ghost",
   "an ancient Roman emperor",
 ]
+# the suggestion is built from one random topic and feeling (data/scene-ingredients.json)
+ingredients = ["topic", "feeling"]
 goal = "You are the taxi driver, the big character in the suggestion, and the user is your passenger, playing close to themselves. You stay fully in your character's strange view of the world, and you are both in the taxi for the whole ride."
 coach_focus = "Grounded reactions: staying close to yourself, reacting truthfully to a big character, and giving the driver real things to play off (where you're going and why), rather than matching their energy or trying to top them."
 

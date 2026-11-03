@@ -13,6 +13,8 @@ suggestions = [
   "a dentist who is secretly a pirate",
   "the lost property office at the end of the universe",
 ]
+# the suggestion is built from one random relationship and place (data/scene-ingredients.json)
+ingredients = ["relationship", "location"]
 goal = "Each line accepts what was just said and adds one new thing, starting with \"Yes, and\". Keep going until the scene finds an ending, then land it in one line, in character."
 coach_focus = "Accept and build: every line accepts the last offer fully and adds exactly one new thing that grows from it."
 

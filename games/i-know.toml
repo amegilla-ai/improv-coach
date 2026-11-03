@@ -12,6 +12,8 @@ suggestions = [
   "two astronauts at the end of a long mission",
   "rival bakers at a village fete",
 ]
+# the suggestion is built from one random relationship and activity (data/scene-ingredients.json)
+ingredients = ["relationship", "activity"]
 goal = "You share a long history with the user. After your opening statement, every line, yours and the user's, starts with the exclamation \"I know!\", then treats what was just said as already true and adds a new detail about the user, your relationship or your shared past."
 coach_focus = "Building shared history: every \"I know\" accepts the fact and adds a specific detail from your past together."
 

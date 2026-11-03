@@ -12,6 +12,8 @@ suggestions = [
   "the office coffee machine breaks",
   "a picnic interrupted by wasps",
 ]
+# the suggestion is built from one random relationship and activity (data/scene-ingredients.json)
+ingredients = ["relationship", "activity"]
 cues = ["film noir", "Shakespeare", "nature documentary", "Western", "horror", "romantic comedy", "sci-fi epic", "musical theatre", "soap opera", "fairy tale"]
 cue_label = "genre"
 cue_every_secs = 40

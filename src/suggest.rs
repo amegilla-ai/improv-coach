@@ -323,8 +323,10 @@ mod tests {
 
     #[test]
     fn a_game_without_ingredients_gets_a_topic() {
-        let g = game("yes-and");
-        assert!(g.ingredients.is_empty());
+        // every game names its ingredients now; the fallback is still there for a new one
+        let mut g = game("yes-and");
+        assert!(!g.ingredients.is_empty());
+        g.ingredients.clear();
         let picks = pick(&g, 3);
         assert_eq!(picks.len(), 1);
         assert_eq!(picks[0].0, "topic");

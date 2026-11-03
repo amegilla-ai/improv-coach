@@ -1,0 +1,37 @@
+name = "Yes, Let's"
+summary = "Every line: \"Yes, let's...\""
+description = "You and your partner do an activity together. Every line starts \"Yes, let's\", treats the last idea as done and adds the next step. Trains accepting and building with enthusiasm."
+source = "Chris Mead"
+how_to_play = "Your partner suggests the first step of something to do together. Start every line with \"Yes, let's\": treat what your partner just said as done, and add the next step. Keep it physical and enthusiastic, and let the activity grow."
+minutes = 3
+character = "diane"
+partner_starts = true
+max_lines = 14
+suggestions = [
+  "two neighbours building a bonfire",
+  "a couple redecorating the spare room",
+  "two friends planning a surprise party",
+  "a parent and child baking a cake",
+  "two colleagues setting up a stall at a fete",
+]
+# the suggestion is built from one random relationship and activity (data/scene-ingredients.json)
+ingredients = ["relationship", "activity"]
+goal = "A scene of doing things together with total enthusiasm: every line agrees to the last idea, treats it as done, and adds the next step, so the activity keeps growing."
+coach_focus = "Accept and build with enthusiasm: every line treats the partner's idea as done and adds a clear next step that follows from it, so the activity grows rather than restarting."
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+lines = [1, 1]
+say = "Suggest the first step of the activity from the suggestion, something to do together right now."
+starts_with = "Let's"
+
+[[move]]
+lines = [2, 999]
+say = "The user just said: \"{added}\". Treat that as done, then suggest the next step that follows from it."
+starts_with = "Yes, let's"
+
+[player]
+starts_with = "Yes, let's"
+
+[drill]
+breaks = ["We could paint it blue.", "Hang on, I'm not sure about that."]

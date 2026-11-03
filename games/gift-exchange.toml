@@ -11,6 +11,8 @@ suggestions = [
   "a first anniversary",
   "a surprise visit from a long-lost cousin",
 ]
+# the suggestion is built from one random relationship and place (data/scene-ingredients.json)
+ingredients = ["relationship", "location"]
 # one clue per gift the partner hands over (code picks them in turn), so the gift stays a surprise
 clues = [
   "very heavy", "ice-cold", "wriggling", "ticking", "warm", "sticky", "humming", "lighter than it looks",
