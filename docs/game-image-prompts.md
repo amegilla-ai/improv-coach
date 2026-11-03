@@ -200,3 +200,15 @@ A tall, friendly mothman with glowing red eyes driving a neon taxi cab, grinning
 ```
 A crow-headed tengu and a one-eyed paper-umbrella spirit hopping on one leg, calmly chatting while they snip the wires of a glowing, ticking bomb between them. Graffiti street-art mural spray-painted on a dark brick wall at night, thick black outlines, spray-paint drips and overspray haze, bold flat fills, blacklight glow. Colour pop: radioactive green, with hot orange accents. Cartoonish, expressive, friendly creature faces. One bold centred subject, large and readable at thumbnail size, strong silhouettes, simple shapes, dark wall space around the edges, purely pictorial artwork.
 ```
+
+## 32. Heightening Game (`heightening-game`)
+
+```
+A cheerful sea serpent sipping from a tiny teacup while a spiral staircase of teacups climbs up behind it, each cup bigger than the last, the top one enormous and overflowing. Graffiti street-art mural spray-painted on a dark brick wall at night, thick black outlines, spray-paint drips and overspray haze, bold flat fills, blacklight glow. Colour pop: neon scarlet, with glacier blue accents. Cartoonish, expressive, friendly creature face. One bold centred subject, large and readable at thumbnail size, strong silhouette, simple shapes, dark wall space around the edges, purely pictorial artwork.
+```
+
+## 33. Reincorporation Drill (`reincorporation-drill`)
+
+```
+A wise sphinx and a mermaid passing a glowing golden thread between them, the thread looping round the whole scene and tying back to a pocket watch and a little framed portrait they held at the start. Graffiti street-art mural spray-painted on a dark brick wall at night, thick black outlines, spray-paint drips and overspray haze, bold flat fills, blacklight glow. Colour pop: electric plum, with neon lemon accents. Cartoonish, expressive, friendly creature faces. One bold centred subject, large and readable at thumbnail size, strong silhouettes, simple shapes, dark wall space around the edges, purely pictorial artwork.
+```

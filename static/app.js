@@ -433,11 +433,15 @@ const CHECKS = [
   ['added', 'Added something'],
   ['specific', 'Was specific'],
   ['playful', 'Stayed playful'],
+  ['listened', 'Listened'],
+  ['gave', 'Gave, not asked'],
+  ['committed', 'Feeling and relationship'],
 ];
 const VERDICT = { yes: '&#10003; yes', partly: '~ partly', no: '&#10007; no' };
 
 function renderReport(r) {
-  const rows = CHECKS.map(([key, label]) => {
+  // reports before 2026-11-03 have only the first four checks
+  const rows = CHECKS.filter(([key]) => r.checks[key]).map(([key, label]) => {
     const c = r.checks[key];
     return `<span>${label}</span><span class="verdict ${c.verdict}">${VERDICT[c.verdict]}</span><q>${esc(c.quote)}</q>`;
   }).join('');
@@ -519,6 +523,10 @@ const SKILLS = [
   ['escalation', 'Escalation', 'Heighten the idea you already have.'],
   ['listening', 'Listening and continuity', 'Keep everything that was said in play.'],
 ];
+// Drill cards are in skill order, except these: Who, Where and What lead (one row on a wide
+// screen) and the hardest come last.
+const DRILLS_FIRST = ['Who Are We to Each Other?', 'Where Are We?', 'What Are We Doing?'];
+const DRILLS_LAST = ['One Word POV'];
 const NEXT_LEVEL = { increase: 'go up a level', repeat: 'repeat this level', decrease: 'go down a level' };
 
 // The drill part of a coach report: the skill score and what to do next.
@@ -564,7 +572,11 @@ async function loadSkillz() {
     }),
   );
   drills = new Map();
-  $('skills').innerHTML = [...families].map(([name, { label, what, levels }]) => {
+  const rank = ([name]) => {
+    const first = DRILLS_FIRST.indexOf(name);
+    return first >= 0 ? first - DRILLS_FIRST.length : DRILLS_LAST.includes(name) ? 1 : 0;
+  };
+  $('skills').innerHTML = [...families].sort((a, b) => rank(a) - rank(b)).map(([name, { label, what, levels }]) => {
     levels.sort(([a], [b]) => a.skill.level - b.skill.level);
     const ids = levels.map(([g]) => g.id);
     const drill = { levels, rows: rows.filter((r) => r.drill && ids.includes(r.game_id)) };
@@ -626,10 +638,11 @@ async function loadHistory() {
   }
   $('sessions').innerHTML = rows
     .map((s) => {
-      const yes = s.checks ? Object.values(s.checks).filter((c) => c.verdict === 'yes').length : null;
+      const checks = s.checks ? Object.values(s.checks).filter(Boolean) : null;
+      const yes = checks ? checks.filter((c) => c.verdict === 'yes').length : null;
       return `<button class="session-row" data-id="${esc(s.id)}"><span>${esc(s.game_name)}
         <span class="meta">${new Date(s.started_at).toLocaleString()} &middot; ${s.lines} lines &middot; ${esc(s.backend)}</span></span>
-        <span class="meta">${s.rating ? RATING_ICON[s.rating] + ' ' : ''}${yes !== null ? `${yes}/4 checks` : 'not coached'}</span></button>`;
+        <span class="meta">${s.rating ? RATING_ICON[s.rating] + ' ' : ''}${yes !== null ? `${yes}/${checks.length} checks` : 'not coached'}</span></button>`;
     })
     .join('');
   document.querySelectorAll('.session-row').forEach((b) => b.addEventListener('click', () => showSession(b.dataset.id)));

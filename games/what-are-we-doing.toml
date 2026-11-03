@@ -38,13 +38,15 @@ objective = "In each reply, make clear what the two of you are doing through wha
 family = "What Are We Doing?"
 step = "partner starts"
 
-# No examples in the moves: Gemma copies them.
+# No examples in the moves: Gemma copies them. Each new opener gets fresh ingredients, picked by
+# code every turn, never from the category this drill practises (else Gemma falls back on the
+# same few safe lines, or the character's backstory).
 [[move]]
 lines = [1, 1]
 say = "Say the opening line from the suggestion, in character, and nothing more."
 
 [[move]]
 lines = [2, 999]
-say = "Do not answer the user's line: that scene is over. Say \"New scene\", then a new opening line, in character, about something else that does not reveal what you are doing."
+say = "Do not answer the user's line: that scene is over. Say \"New scene\", then, in character, the opening line of a new scene between {relationship}, in {location}, where you feel {feeling}. The line leaves what you are doing for the user to make clear."
 answers_user = false
 one_idea = false

@@ -7,6 +7,9 @@ The games it shared with this app (Alphabet, First Line/Last Line, Questions Onl
 Switch, Status Swap, Open Scene) are already here. Its coaching criteria are in
 [coaching-criteria.md](coaching-criteria.md).
 
+Built so far: Heightening Game and Reincorporation Drill (2026-11-03, level 1 of Heighten the
+Pattern and Don't Lose the Thread).
+
 ## Best fits for the drill plan
 
 | Idea | What you do | How it could be built here | Fills |

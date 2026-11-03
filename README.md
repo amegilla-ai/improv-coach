@@ -4,8 +4,8 @@ Practise short-form improv games out loud with an AI scene partner, then get not
 
 You speak into a browser page; a local voice pipeline on the DGX Spark hears you, an LLM plays your
 scene partner in character and in the partner's own voice, and the reply is spoken back. When the
-scene ends, Claude gives short, casual feedback on four checks (accepted or blocked, added or only
-reacted, specific, playful), each backed by a quote of your own line, plus one thing that worked and
+scene ends, Claude gives short, casual feedback on seven checks (accepted or blocked, added or only
+reacted, specific, playful, listened, gave rather than asked, feeling and relationship), each backed by a quote of your own line, plus one thing that worked and
 one thing to try, under 80 words. Sessions and feedback are kept, so the coach can notice progress
 or a repeated habit.
 
@@ -87,7 +87,7 @@ level, its recent scores and the coach's last advice. Drills are grouped by skil
 initiation, idea generation, building, specificity, escalation, listening). A drill is an ordinary game file with a `[skill]` table
 (target skill, mode, level, objective; see [docs/game-rules.md](docs/game-rules.md)). After a
 drill the coach adds a drill assessment to its report: the skill scored 1-5 against the objective
-(not for being funny), your exact words as evidence, one missed chance, one recommendation, and
+(not for being funny; against the drill's own `rubric` where it has one), your exact words as evidence, one missed chance, one recommendation, and
 whether to go up a level, repeat it or go down. Scores show on the drill's page and are saved in the
 session JSON. The plan is in `drillz-plan.md`. Drills are for quick, focused reps, built up in
 levels (1 you start, 2 the partner starts and you react, 3-5 still to build). So far:
@@ -98,7 +98,9 @@ levels (1 you start, 2 the partner starts and you react, 3-5 still to build). So
   line, whether it came across and whether you named it.
 - Level 2, partner starts: the partner gives an opener that gives nothing away and you make the
   who, where or what clear in your reply; it does not answer but says "New scene" and gives the
-  next (move option `answers_user = false`). Five openers, up to 4 minutes.
+  next (move option `answers_user = false`). Five openers, up to 4 minutes. Each new opener is
+  built from fresh ingredients code picks that turn (e.g. `{relationship}`, `{location}`,
+  `{feeling}`), never the category being practised.
 - One Word POV (initiation, level 3): a secret card drill on a random topic word; your opening
   line shows a point of view inspired by it, without saying it.
 - First, Second, Third Idea (idea generation, level 1); Good, Bad, Weird Advice and Yes/No Story
@@ -107,9 +109,13 @@ levels (1 you start, 2 the partner starts and you react, 3-5 still to build). So
   Weirdos, a scene where you share it and push it further.
 - Action, Detail, Emotion (specificity, level 1); Paint the Picture (specificity): level 1 Object
   History, level 2 Scene Painting.
+- Heighten the Pattern (escalation): level 1 Heightening Game, the partner reveals one unusual
+  thing at line 3 and you take it one logical step further every line.
+- Don't Lose the Thread (listening): level 1 Reincorporation Drill, the partner's first line names
+  a person and an object; you bring them back, use them, and close on one.
 Thirteen of the games and drills came from Chris Mead's exercise list (`source = "Chris Mead"`, shown
-as a chip on the card). Still to come: Heighten the Pattern, Don't Lose the Thread, Three-Line to
-Full Scene. No timers (the user's choice).
+as a chip on the card). Still to come: more levels of Heighten the Pattern (Object Justification) and
+Don't Lose the Thread (One Line Each), and Three-Line to Full Scene. No timers (the user's choice).
 
 ## Games
 
@@ -147,6 +153,8 @@ the partner keeps its rules.
 | Truth Tellers | Maya | open scene; either of you can say "The truth about me / you / us is..."; every third partner line is a truth (checked opening), the rest accept and add |
 | Taxi Driver | Julian | partner opens as a big character driving a taxi (the suggestion); you play close to yourself; it reacts to your exact words (`{added}`) |
 | Say One Thing, Do Another | Sue | a dramatic situation, but you talk only about an everyday topic (a random one from the ingredients) |
+| Heightening Game | Bert | Skillz Drillz (escalation 1, family "Heighten the Pattern"): an everyday scene; the partner reveals one unusual thing on its second line, then accepts each step you take (`{added}`); 12 lines |
+| Reincorporation Drill | Arthur | Skillz Drillz (listening 1, family "Don't Lose the Thread"): the partner opens naming a person and an object, builds without new people, and from its 6th line brings one back; 14 lines |
 
 | Field | Meaning |
 |---|---|
@@ -187,7 +195,7 @@ Both follow rulebooks in [prompts/](prompts/), plain text you can edit:
   "Reply in one breath: one short sentence, twelve words at most." and the system prompt says
   lines are spoken aloud, so keep them short. Your rulebook's rule 4 ("one to three short
   sentences") still pulls the other way; it is your wording and has not been touched.
-- `coach-rules.md`: the coach's four checks, quotes as evidence, one thing that worked and one to
+- `coach-rules.md`: the coach's seven checks (the last three approved 2026-11-03), quotes as evidence, one thing that worked and one to
   try, under 80 words, casual (your rules 5-8: the summary). Rules 9-12 shape **More from the
   coach**, a section you open under the summary: the game's own skill (each game's
   `coach_focus`), two or three key moments with a stronger line you could have said, the scene's
@@ -435,16 +443,17 @@ cargo run --release -- drill [game ...] [--lines 20] [--partner local|haiku|sonn
 cargo clippy --all-targets -- -D warnings
 ```
 
-## Status (2026-11-02)
+## Status (2026-11-03)
 
-Working: 34 games and drills (19 games, 15 drill levels), the host announcement, fresh suggestions
+Working: 36 games and drills (19 games, 17 drill levels), the host announcement, fresh suggestions
 built from random ingredients, barge-in, mid-line pauses, cues, characters (including creating
 your own), transcripts, latency metrics, session history with a full text trace per scene,
 heart/skull ratings, the coach, the judge, and the Play page: Skillz Drillz cards first (one per
 drill, its levels on the drill's page), the longer games below, each card with a one-line
-`summary` and a neon graffiti image of mythical creatures. Listen only works in every game. 76
+`summary` and a neon graffiti image of mythical creatures. Listen only works in every game. 78
 unit tests pass; `cargo clippy --all-targets -- -D warnings` is clean. The thirteen games and
-drills from Chris Mead's list (added 2026-11-02) have not been voice-tested or drilled yet.
+drills from Chris Mead's list (added 2026-11-02) and the Heightening Game and Reincorporation
+Drill (2026-11-03, ideas from improvz) have not been voice-tested or drilled yet.
 
 Decisions:
 - Games are played with the local Gemma partner. Claude Haiku 5.5 stays as an option but is not
@@ -460,21 +469,26 @@ Decisions:
   block or play badly on purpose (2026-11-02).
 - Card images: one mythical creature (or pair) and colour pop per game, made in ComfyUI at
   1152 x 864 from docs/game-image-prompts.md, shrunk by scripts/game_images.py (2026-11-02).
+- A drill can carry a `rubric`: five score anchors, adapted from docs/coaching-criteria.md, that
+  the coach scores against instead of the general scale; the coach's own rules are unchanged
+  (2026-11-03).
 
 Next steps, in order:
 1. Drill (`cargo run --release -- drill <game>`, run by the user) and voice-test the new games
    and drills: Superhero, Superhero; Action, Detail, Emotion; What You Just Said...; Good, Bad,
    Weird Advice; Weirdos; Paint the Picture; Yes/No Story; One Word POV; Truth Tellers; Taxi
-   Driver; Say One Thing, Do Another.
+   Driver; Say One Thing, Do Another; Heightening Game; Reincorporation Drill.
 2. Voice-test the secret card drills and check the coach's per-card table against the transcript.
 3. More from Chris Mead's list: Repeat & Add (needs a "repeats the last line" check, for Don't
    Lose the Thread), Mapping, Old Job New Job, When Harry Met Sally, Scene Study, Tell Them the
    Truth.
-4. Drill levels 4-5, then the remaining drills in `drillz-plan.md`. Candidates from the old
-   improvz project: Heightening Game (Heighten the Pattern), Reincorporation Drill and One Line
-   Each (Don't Lose the Thread); see docs/ideas-from-improvz.md. Its 13 coaching criteria, with
-   1-5 rubrics, are in docs/coaching-criteria.md.
-4. Carry-overs: finish the partner drill for Status Swap, Three-Line Scene, Word at a Time and Yes
+4. From the improvz ideas (docs/ideas-from-improvz.md), in order: Yes, Let's; One Line Each
+   (Don't Lose the Thread level 2, needs a one-sentence check) and Character Intro (a Who level);
+   Object Justification (Heighten the Pattern level 2); then Emotional Quadrants, Environment
+   Build, Conducted Story, Complaints Department, Columns. Give the older drills rubrics from
+   docs/coaching-criteria.md.
+5. Drill levels 4-5, then Three-Line to Full Scene (`drillz-plan.md`).
+6. Carry-overs: finish the partner drill for Status Swap, Three-Line Scene, Word at a Time and Yes
    And; run the `drill --answer feeling` A/B; find a better Three-Line relationship wording; use
    the heart/skull tally to cut games.
 

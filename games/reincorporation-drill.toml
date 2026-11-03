@@ -1,0 +1,49 @@
+name = "Reincorporation Drill"
+summary = "Bring the early details back"
+description = "Your partner opens a scene with a named person and an object. Keep them in mind, bring them back later and use them, and end the scene on one of them. Trains reincorporation."
+how_to_play = "Your partner's first line names a person and an object. Play the scene, and keep those two in mind: later, bring them back and use them, so they matter. Your last line should close the scene on one of them."
+minutes = 3
+character = "arthur"
+partner_starts = true
+max_lines = 14
+suggestions = [
+  "two siblings clearing out a garage",
+  "a pilot and a co-pilot before take-off",
+  "two old friends at a school reunion",
+  "a baker and an apprentice at dawn",
+  "two campers putting up a tent",
+]
+# the suggestion is built from one random relationship and location (data/scene-ingredients.json)
+ingredients = ["relationship", "location"]
+goal = "A scene that is built from its own opening: the person and the object named at the start come back later and matter. You keep new names and new objects to a minimum, so the opening details stay the ones that count."
+coach_focus = "Reincorporation: bringing back the named person and object from the opening and using them, not just mentioning them, so the scene closes its own loops and the last line uses an early detail."
+
+[skill]
+target = "listening"
+mode = "scene"
+level = 1
+objective = "Bring back the person and the object your partner named in the opening and use them later in the scene, closing on one of them in your last line."
+family = "Don't Lose the Thread"
+step = "your partner names them"
+rubric = [
+  "no callbacks: every line is fresh material",
+  "an early detail is repeated but not used",
+  "at least one callback that lands: an early detail comes back and is used",
+  "several callbacks across the scene, and the last line uses an early detail",
+  "the scene feels designed: early details weave back deliberately and the last line closes the opening",
+]
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+lines = [1, 1]
+say = "Start the scene from the suggestion with one line that names one specific person who is not here, by first name, and one specific object, each with one detail."
+check = "statement"
+one_idea = false
+
+[[move]]
+lines = [2, 5]
+say = "React to what the user just said and add one thing to the scene, building on what is already here rather than bringing in new people."
+
+[[move]]
+lines = [6, 999]
+say = "React to what the user just said, and use the person or the object from your first line again in a way that matters now."

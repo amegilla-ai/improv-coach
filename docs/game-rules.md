@@ -60,7 +60,7 @@ then ask your question. Ask one question that responds to what was just said and
 | `max_lines` | The scene ends after this many lines (yours and the partner's; a partner line finishes playing first) |
 | `ingredients` | Categories from `data/scene-ingredients.json` (`relationship`, `location`, `activity`, `problem`, `feeling`, `topic`) to build the suggestion from: code picks one at random from each and the LLM writes a suggestion that shows them all. Without it, a random `topic` and a "playful" suggestion. A drill must not draw on the thing it practises (Where Are We? has no `location`). Check with `cargo run --release -- suggest <game>`. |
 | `card` | Secret card drill: an ingredient category. The thread shows the player a random one (e.g. a location) to get across without naming it; the partner never sees it. Without `partner_starts`, the player starts each scene and the next card appears once the partner has answered; with it, before the partner's next opener. No suggestion is announced or invented. The cards are saved in the session and the coach fills in one row per card (came across? named it?). |
-| `[skill]` | Makes the game a Skillz Drillz drill: `target` (`initiation`, `idea_generation`, `building`, `specificity`, `escalation`, `listening`), `mode` (`scene`, or `prompt_response`: the partner sets challenges and the note says "acknowledge it, without adding to it or judging it" instead of "answer one detail"), `level` (1-5) and `objective` (one sentence; the coach scores 1-5 against it); optional `family` (drills with the same family are the levels of one drill: one card in Skillz Drillz, a button per level on the drill's page, the coach's last advice picks the level the card opens) and `step` (the level button's label). `prompt_response` drills need `partner_starts = true`. Every drill is listed in Skillz Drillz, not with the games. |
+| `[skill]` | Makes the game a Skillz Drillz drill: `target` (`initiation`, `idea_generation`, `building`, `specificity`, `escalation`, `listening`), `mode` (`scene`, or `prompt_response`: the partner sets challenges and the note says "acknowledge it, without adding to it or judging it" instead of "answer one detail"), `level` (1-5) and `objective` (one sentence; the coach scores 1-5 against it); optional `rubric` (five score anchors, 1 to 5, the coach scores against instead of its general scale; adapted from [coaching-criteria.md](coaching-criteria.md)), `family` (drills with the same family are the levels of one drill: one card in Skillz Drillz, a button per level on the drill's page, the coach's last advice picks the level the card opens) and `step` (the level button's label). `prompt_response` drills need `partner_starts = true`. Every drill is listed in Skillz Drillz, not with the games. |
 
 Moves without `lines` take turns in file order (Gift Exchange: receive, give, receive...). Moves
 with `lines` are phases (Status Swap: hold, shift, flip). A game with no moves uses
@@ -73,7 +73,11 @@ the note automatically: "just called a new emotion: panic" once, then "still pan
   position, the phase from the partner's line number, the story so far from the transcript.
   Placeholders in `say` are filled in each turn: `{letter}`, `{story}`, `{added}` (your last line
   without the game's opening words, so I Know's partner builds on exactly your detail) and
-  `{clue}`.
+  `{clue}`, and an ingredient category such as `{location}`, `{relationship}`, `{activity}` or
+  `{feeling}`: a random one from `data/scene-ingredients.json`, picked fresh for every note. The
+  partner-starts Who, Where and What drills use them for each new opener, so Gemma never falls back
+  on the same safe line ("heavier than it looks") or the character's backstory; each draws only on
+  categories the drill does not practise.
 - **One idea per line.** Every note ends with "Say one idea, in one short sentence." (not in
   one-word games). Claude Haiku wrote 30-45 word lines with two ideas when only the rulebook
   mentioned length. It is an instruction, not a cut: the model judges what one idea is.

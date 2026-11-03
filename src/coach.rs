@@ -25,7 +25,7 @@ pub enum Verdict {
     No,
 }
 
-/// One of the coach's four checks, with the player's own line as evidence.
+/// One of the coach's checks, with the player's own line as evidence.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Check {
     pub verdict: Verdict,
@@ -41,6 +41,16 @@ pub struct Checks {
     pub specific: Check,
     /// Stayed playful rather than trying to be clever?
     pub playful: Check,
+    /// Built on something specific the partner just said? (Reports before 2026-11-03 lack the
+    /// last three checks.)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listened: Option<Check>,
+    /// Gave the partner something, rather than a question that leaves them the work?
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gave: Option<Check>,
+    /// Committed to a feeling and a relationship, not just the plot?
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub committed: Option<Check>,
 }
 
 /// The game's own skill (its `coach_focus`).
@@ -174,8 +184,9 @@ fn report_schema(game_ids: &[&str], drill: bool, reps: bool) -> Value {
     );
     let mut props = json!({
             "checks": obj(
-                json!({"accepted": check, "added": check, "specific": check, "playful": check}),
-                &["accepted", "added", "specific", "playful"]),
+                json!({"accepted": check, "added": check, "specific": check, "playful": check,
+                       "listened": check, "gave": check, "committed": check}),
+                &["accepted", "added", "specific", "playful", "listened", "gave", "committed"]),
             "worked": {"type": "string"},
             "try_next": {"type": "string"},
             "focus": focus,
@@ -242,7 +253,7 @@ fn system_prompt() -> String {
         "{COACH_RULES}\nYou are giving feedback after one scene. The transcript comes from speech \
          recognition, so ignore small transcription errors and filler words. Coach the user only, \
          never the partner.\n\nFill in the report:\n\
-         - checks: for each of the four checks, a verdict (yes, partly or no) and the user's exact \
+         - checks: for each of the seven checks in rule 5, a verdict (yes, partly or no) and the user's exact \
          words that show it.\n\
          - worked: the one thing that worked, quoting their line.\n\
          - try_next: the one thing to try next time.\n\
@@ -297,12 +308,24 @@ pub fn build_prompt(
     ));
     if let Some(skill) = &game.skill {
         let target = serde_json::to_value(skill.target).unwrap_or_default();
+        let scale = if skill.rubric.is_empty() {
+            "1 not demonstrated, 2 emerging, 3 demonstrated inconsistently, 4 consistently, 5 \
+             strongly and independently"
+                .to_string()
+        } else {
+            skill
+                .rubric
+                .iter()
+                .enumerate()
+                .map(|(i, r)| format!("{} {}", i + 1, r.trim()))
+                .collect::<Vec<_>>()
+                .join("; ")
+        };
         p.push_str(&format!(
             "\nThis is a Skillz Drillz drill, not an ordinary game.\nTarget skill: {}\nObjective: {}\n\
              Difficulty level: {} of 5\n\
              Also fill in drill: the target skill; a score from 1 to 5 against the objective only \
-             (1 not demonstrated, 2 emerging, 3 demonstrated inconsistently, 4 consistently, 5 \
-             strongly and independently), never for being funny or entertaining; the user's exact \
+             ({scale}), never for being funny or entertaining; the user's exact \
              words the score rests on; one missed opportunity, quoting the user's line and saying \
              what it could have done; one actionable recommendation; and next: increase, repeat or \
              decrease the difficulty.\n",
@@ -340,8 +363,12 @@ pub fn build_prompt(
             let r = s.coach.as_ref().expect("filtered");
             let c = &r.checks;
             let v = |x: &Check| format!("{:?}", x.verdict).to_lowercase();
+            let newer = [("listened", &c.listened), ("gave", &c.gave), ("committed", &c.committed)]
+                .iter()
+                .filter_map(|(k, x)| x.as_ref().map(|x| format!(", {k} {}", v(x))))
+                .collect::<String>();
             p.push_str(&format!(
-                "- {} ({}): accepted {}, added {}, specific {}, playful {}. Told to try: {}\n",
+                "- {} ({}): accepted {}, added {}, specific {}, playful {}{newer}. Told to try: {}\n",
                 s.game_name,
                 s.started_at.format("%-d %b"),
                 v(&c.accepted),
@@ -426,7 +453,7 @@ fn judging_scope(game: &Game) -> String {
     if game.skill.is_some() {
         out.push_str(
             " The scenes are short on purpose: do not mark the player down for not building a \
-             story or an ending. Where one of the four checks does not fit this format (such as \
+             story or an ending. Where one of the checks does not fit this format (such as \
              accepting an offer when the player starts every scene), say so in a few words \
              instead of forcing a verdict.",
         );
@@ -462,7 +489,8 @@ pub fn export_for_judging(game: &Game, session: &Session) -> String {
          Coach the user (the player) only, never the partner. You have no earlier sessions and \
          no list of games, so skip the comparison and the game pick in rule 12.\n\n\
          Write your report under these headings, quoting the user's exact words:\n\n\
-         ## Checks\nFor each of accepted, added, specific and playful: yes, partly or no, and the \
+         ## Checks\nFor each of accepted, added, specific, playful, listened, gave and committed (rule \
+         5's checks, in order): yes, partly or no, and the \
          line that shows it.\n\n\
          ## What worked\nOne thing, quoting their line.\n\n\
          ## Try next\nOne thing to try next time. What worked and Try next together stay under \
@@ -901,6 +929,9 @@ mod tests {
 
     #[test]
     fn a_drill_asks_for_the_assessment_and_old_reports_still_load() {
+        assert!(system_prompt().contains("Did they give, or ask?"));
+        let schema = report_schema(&["yes-and"], false, false).to_string();
+        assert!(schema.contains("\"gave\"") && schema.contains("\"committed\""));
         let game = crate::games::tests::game("first-second-third-idea");
         let mut s = Session::new(&game.id, &game.name, "cascaded", "a horse", 500);
         s.transcript.push(Line {
@@ -913,6 +944,11 @@ mod tests {
         let p = build_prompt(&game, &s, &[], &[&game]);
         assert!(p.contains("Target skill: idea_generation"), "{p}");
         assert!(p.contains("never for being funny"));
+        assert!(p.contains("(1 not demonstrated, 2 emerging"), "the general scale");
+        let heighten = crate::games::tests::game("heightening-game");
+        let p = build_prompt(&heighten, &s, &[], &[&heighten]);
+        assert!(p.contains("(1 no heightening: "), "the drill's own rubric: {p}");
+        assert!(p.contains("; 5 a clear curve") && !p.contains("2 emerging"));
         let schema = report_schema(&[&game.id], true, false).to_string();
         assert!(schema.contains("\"drill\"") && schema.contains("\"increase\""));
         let v = json!({"checks": {

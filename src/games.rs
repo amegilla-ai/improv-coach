@@ -63,8 +63,9 @@ pub enum Check {
 pub struct Move {
     /// The instruction for the line, phrased as what to do. May use {letter} (the line's alphabet
     /// letter), {story} (every word said so far, for one-word games), {added} (the player's
-    /// last line, without the game's opening words such as "I know") and {clue} (the next of the
-    /// game's `clues`).
+    /// last line, without the game's opening words such as "I know"), {clue} (the next of the
+    /// game's `clues`) and an ingredient category such as {location} (a random one, picked
+    /// fresh each turn from data/scene-ingredients.json).
     pub say: String,
     #[serde(default)]
     pub check: Option<Check>,
@@ -155,6 +156,10 @@ pub struct Skill {
     /// A short label for this level's button, e.g. "you start, secret card".
     #[serde(default)]
     pub step: Option<String>,
+    /// What scores 1 to 5 look like for this drill (five anchors, from docs/coaching-criteria.md);
+    /// without it the coach uses a general scale.
+    #[serde(default)]
+    pub rubric: Vec<String>,
 }
 
 fn level_one() -> u8 {
@@ -465,6 +470,11 @@ fn validate(game: &Game, characters: &[Character]) -> Result<()> {
         if skill.objective.trim().is_empty() {
             bail!("skill needs an objective");
         }
+        if !skill.rubric.is_empty()
+            && (skill.rubric.len() != 5 || skill.rubric.iter().any(|r| r.trim().is_empty()))
+        {
+            bail!("a skill rubric needs five anchors, for scores 1 to 5");
+        }
         if skill.mode == DrillMode::PromptResponse && !game.partner_starts {
             bail!(
                 "a prompt_response drill needs partner_starts = true (the partner gives the challenge)"
@@ -509,7 +519,7 @@ fn validate(game: &Game, characters: &[Character]) -> Result<()> {
                 .find('}')
                 .with_context(|| format!("unclosed {{ in {:?}", m.say))?;
             let name = &rest[open + 1..open + close];
-            if !PLACEHOLDERS.contains(&name) {
+            if !PLACEHOLDERS.contains(&name) && !crate::suggest::categories().any(|c| c == name) {
                 bail!("unknown placeholder {{{name}}} in {:?}", m.say);
             }
             rest = &rest[open + close..];
@@ -644,6 +654,8 @@ pub(crate) mod tests {
         assert!(validate(&g, &chars()).is_err());
         g.moves[0].say = "Start with {letter}.".into();
         assert!(validate(&g, &chars()).is_ok());
+        g.moves[0].say = "Speak as someone in {location}.".into();
+        assert!(validate(&g, &chars()).is_ok(), "an ingredient category");
         g.moves[0].lines = Some([3, 2]);
         assert!(validate(&g, &chars()).is_err());
     }
@@ -741,6 +753,17 @@ pub(crate) mod tests {
         assert!(g.moves.iter().any(|m| m.say.contains("{clue}")));
         g.clues.clear();
         assert!(validate(&g, &chars()).is_err());
+    }
+
+    #[test]
+    fn a_drill_rubric_has_five_anchors_or_none() {
+        let mut g = game("heightening-game");
+        let skill = g.skill.as_mut().unwrap();
+        assert_eq!(skill.rubric.len(), 5);
+        skill.rubric.pop();
+        assert!(validate(&g, &chars()).is_err());
+        g.skill.as_mut().unwrap().rubric.clear();
+        assert!(validate(&g, &chars()).is_ok());
     }
 
     #[test]

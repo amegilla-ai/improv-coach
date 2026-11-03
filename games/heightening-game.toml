@@ -1,0 +1,49 @@
+name = "Heightening Game"
+summary = "Find the odd thing, push it"
+description = "An ordinary scene where one unusual thing turns up. Ask yourself \"if this is true, what else is true?\" and take that one thing a step further every line. Trains heightening."
+how_to_play = "Your partner starts an everyday scene, and soon something unusual turns up. Stay on that one unusual thing: accept it as true, then each line take it one logical step further, until your last line lands it at its most extreme."
+minutes = 3
+character = "bert"
+partner_starts = true
+max_lines = 12
+suggestions = [
+  "two neighbours putting the bins out",
+  "a parent and child doing the weekly shop",
+  "two colleagues on a coffee break",
+  "a hairdresser and a customer",
+  "two friends waiting for a bus",
+]
+# the suggestion is built from one random relationship and activity (data/scene-ingredients.json)
+ingredients = ["relationship", "activity"]
+goal = "An everyday scene that finds one unusual thing and heightens it. The scene stays about that one unusual thing all the way through: no second oddity, no change of subject."
+coach_focus = "Heightening: once the unusual thing appears, staying on it and taking it one logical step further each line (if this is true, what else is true?), so the scene grows instead of shuffling sideways."
+
+[skill]
+target = "escalation"
+mode = "scene"
+level = 1
+objective = "Stay on the one unusual thing your partner reveals and take it one logical step further each line, so your last line is its most extreme version."
+family = "Heighten the Pattern"
+step = "your partner finds the odd thing"
+rubric = [
+  "no heightening: the unusual thing stays at the level it first appeared",
+  "new random oddities instead of the same one taken further; the scene shuffles sideways",
+  "some lines take the unusual thing a step further, others go flat or change the subject",
+  "nearly every line takes the same unusual thing one logical step further",
+  "a clear curve from the first odd thing to the last line, each step the logical consequence of the one before",
+]
+
+# No examples in the moves: Gemma copies them.
+[[move]]
+lines = [1, 1]
+say = "Start the everyday scene from the suggestion, plainly, with one ordinary detail of what you are doing."
+check = "statement"
+
+[[move]]
+lines = [2, 2]
+say = "React to what the user just said, and reveal one unusual thing about yourself or what you are doing, as if it were completely normal."
+one_idea = false
+
+[[move]]
+lines = [3, 999]
+say = "The user just said: \"{added}\". Accept it as true and show what it means for you, staying on that same unusual thing."

@@ -60,6 +60,20 @@ pub fn pick(game: &Game, seed: u64) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Fills each ingredient placeholder in `text` (`{relationship}`, `{location}`, `{feeling}`...)
+/// with a random ingredient from that category, a fresh pick for every turn's note.
+pub fn fill(text: &str, seed: u64) -> String {
+    let mut out = text.to_string();
+    for (i, (cat, list)) in INGREDIENTS.iter().enumerate() {
+        let tag = format!("{{{cat}}}");
+        if out.contains(&tag) && !list.is_empty() {
+            let n = mix(seed ^ mix(i as u64 + 1)) as usize % list.len();
+            out = out.replace(&tag, &list[n]);
+        }
+    }
+    out
+}
+
 /// A random seed from the operating system's randomness (std seeds every RandomState from it).
 pub fn random_seed() -> u64 {
     use std::hash::{BuildHasher, Hasher};
@@ -264,6 +278,17 @@ pub async fn run_cli(root: &Path, svc: Services, args: &[String]) -> Result<()> 
 mod tests {
     use super::*;
     use crate::games::tests::game;
+
+    #[test]
+    fn ingredient_placeholders_get_a_pick_from_their_category() {
+        let out = fill("Someone with {relationship}, {feeling}, {clue}.", 7);
+        assert!(INGREDIENTS["relationship"].iter().any(|r| out.contains(r.as_str())), "{out}");
+        assert!(INGREDIENTS["feeling"].iter().any(|f| out.contains(f.as_str())), "{out}");
+        assert!(out.ends_with(", {clue}."), "other placeholders are left alone: {out}");
+        let picks: std::collections::HashSet<String> =
+            (0..20).map(|s| fill("{location}", s)).collect();
+        assert!(picks.len() > 10, "a fresh pick per seed");
+    }
 
     #[test]
     fn every_category_has_plenty_of_distinct_ascii_ingredients() {

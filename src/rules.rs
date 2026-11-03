@@ -107,6 +107,9 @@ pub fn note(game: &Game, mv: &Move, ctx: &TurnContext) -> String {
             .replace("{added}", &added)
             .replace("{clue}", ctx.clue.as_deref().unwrap_or_default()),
     );
+    if let Some(say) = parts.last_mut() {
+        *say = crate::suggest::fill(say, crate::suggest::random_seed());
+    }
     if mv.check == Some(Check::Letter)
         && !mv.say.contains("{letter}")
         && let Some(l) = ctx.letter
