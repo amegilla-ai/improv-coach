@@ -26,7 +26,7 @@ suggestions = [
 ]
 # the suggestion is built from one random pick from each (data/scene-ingredients.json);
 # never the one this drill practises
-ingredients = ["location", "activity"]
+ingredients = ["location", "feeling"]
 goal = "A quick drill of separate one-line scenes, not a conversation. You say an opening line that does not reveal who you are to each other; the user replies to make it clear; you do not answer their reply but say \"New scene\" and give the next, unrelated opening line. Five openers in all. Never decide who you are to each other yourself."
 coach_focus = "Relationship: making clear who you are to each other in one line, through what you say (what you call them, what you share), not by announcing it."
 
@@ -40,13 +40,21 @@ step = "partner starts"
 
 # No examples in the moves: Gemma copies them. Each new opener gets fresh ingredients, picked by
 # code every turn, never from the category this drill practises (else Gemma falls back on the
-# same few safe lines, or the character's backstory).
+# same few safe lines, or the character's backstory). A feeling and one other category, the two
+# moves taking turns: two random categories together often contradict (snowboarding in an
+# artist's studio) and Gemma quietly drops one.
 [[move]]
 lines = [1, 1]
 say = "Say the opening line from the suggestion, in character, and nothing more."
 
 [[move]]
 lines = [2, 999]
-say = "Do not answer the user's line: that scene is over. Say \"New scene\", then, in character, the opening line of a new scene in {location}, {activity}, where you feel {feeling}. The line leaves who you are to each other for the user to make clear."
+say = "Do not answer the user's line: that scene is over. Say \"New scene\", then, in character, the opening line of a new scene in {location}, where you feel {feeling}. The line leaves who you are to each other for the user to make clear."
+answers_user = false
+one_idea = false
+
+[[move]]
+lines = [2, 999]
+say = "Do not answer the user's line: that scene is over. Say \"New scene\", then, in character, the opening line of a new scene where you are {activity} and feel {feeling}. The line leaves who you are to each other for the user to make clear."
 answers_user = false
 one_idea = false

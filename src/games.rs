@@ -249,7 +249,7 @@ pub struct Game {
     #[serde(default)]
     pub drill: Drill,
     /// Ingredient categories (data/scene-ingredients.json) the suggestion is built from, one
-    /// random pick each; none: a random topic.
+    /// random pick each ("location|problem": one of those categories); none: a random topic.
     #[serde(default)]
     pub ingredients: Vec<String>,
     /// Secret card drills: an ingredient category (data/scene-ingredients.json). Before each of
@@ -487,8 +487,9 @@ fn validate(game: &Game, characters: &[Character]) -> Result<()> {
     if let Some(c) = game
         .ingredients
         .iter()
-        .chain(game.card.iter())
-        .find(|c| !crate::suggest::categories().any(|k| k == c.as_str()))
+        .flat_map(|c| c.split('|'))
+        .chain(game.card.iter().map(String::as_str))
+        .find(|c| !crate::suggest::categories().any(|k| k == *c))
     {
         bail!(
             "unknown ingredient category {c:?} (data/scene-ingredients.json has: {})",
@@ -572,6 +573,7 @@ pub fn partner_system_prompt(game: &Game, suggestion: &str, character: &Characte
          Before each of your lines you get a note in round brackets saying what that line must do. \
          Follow it, and keep it to yourself: it is never part of the scene.\n\
          Your lines are spoken aloud, so keep each one short: one breath, twelve words at most.\n\
+         Speak British English: British words and spellings (flat, lift, mum; colour, favourite).\n\
          Reply with your character's spoken words only: no narration, asterisks, emojis or lists. \
          Begin every reply with a short delivery direction in square brackets, for example \
          [nervous, fast] or [deadpan], then the line. The direction is how you say it, not who you \

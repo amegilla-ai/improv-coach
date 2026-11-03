@@ -11,8 +11,9 @@ suggestions = [
   "ordering breakfast in a cafe",
   "a parent picking up a child from school",
 ]
-# the suggestion is built from one random relationship and activity (data/scene-ingredients.json)
-ingredients = ["relationship", "activity"]
+# the suggestion starts from one random activity; many bring their own people ("teaching a child to
+# ..."), so no relationship as well (data/scene-ingredients.json)
+ingredients = ["activity"]
 cues = ["the location changes", "you are now siblings", "one of you is hiding a secret", "it is the middle of the night", "one of you is the other's boss", "it is happening in the past, in 1850", "one of you is about to leave forever"]
 cue_label = "change"
 cue_every_secs = 45

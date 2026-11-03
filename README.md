@@ -99,8 +99,8 @@ levels (1 you start, 2 the partner starts and you react, 3-5 still to build). So
 - Level 2, partner starts: the partner gives an opener that gives nothing away and you make the
   who, where or what clear in your reply; it does not answer but says "New scene" and gives the
   next (move option `answers_user = false`). Five openers, up to 4 minutes. Each new opener is
-  built from fresh ingredients code picks that turn (e.g. `{relationship}`, `{location}`,
-  `{feeling}`), never the category being practised.
+  built from fresh ingredients code picks that turn: a feeling and one other category (place,
+  activity or relationship), the two taking turns, never the category being practised.
 - One Word POV (initiation, level 3): a secret card drill on a random topic word; your opening
   line shows a point of view inspired by it, without saying it.
 - First, Second, Third Idea (idea generation, level 1); Good, Bad, Weird Advice and Yes/No Story
@@ -171,7 +171,7 @@ the partner keeps its rules.
 | card image | not a field: `static/images/games/<id>.webp` if it exists (made from ComfyUI renders by `scripts/game_images.py`; prompts in docs/game-image-prompts.md); a drill's levels share one |
 | `character` | the partner for `drill`, the judge and replay, which need the same one every run (a built-in character id from `characters/`); in play the partner is random unless you pick one |
 | `partner_starts` | partner opens after the host's announcement (default: you do) |
-| `suggestions` | style examples: each scene the LLM invents a fresh suggestion in their form, unlike your last 15 (falls back to one of these if the LLM is slow). It is built from random ingredients in `data/scene-ingredients.json` (about 2,000 each of relationships, places and activities, about 500 everyday objects, plus problems, feelings and topics); the game's `ingredients` says which, and without it a random topic. See them with `cargo run --release -- suggest <game> [count]` |
+| `suggestions` | style examples: each scene the LLM invents a fresh suggestion in their form and length, unlike the last 15 (a drill: its own last 15; a game: other games' last 15, not the drills' openers), in British English. It falls back to one of these if the LLM is slow. It starts from random ingredients in `data/scene-ingredients.json` (about 2,000 each of relationships, places and activities, about 500 everyday objects, plus problems, feelings and topics): the game's `ingredients` says which, `"location|problem"` meaning one of the two, and without it a random topic. The ingredients are a starting point Gemma builds the game's form from (a place becomes Superhero's disaster or Gift Exchange's occasion), keeping what fits. See them with `cargo run --release -- suggest <game> [count]` |
 | `goal` | what the game is, in a sentence or two, for the partner's system prompt |
 | `coach_focus` | the skill the game trains, for the coach (not the partner) |
 | `[[move]]` `say`, `check`, `starts_with`, `lines` | what the partner's next line must do (sent fresh each turn), how code checks it, and for which of its lines |
@@ -557,7 +557,12 @@ Decisions:
 - Approved edits to your own wording: `prompts/partner-funny.md` bullet 1 and
   `prompts/partner-rules.md` rule 12 (2026-10-30).
 - Suggestions are always invented by Gemma, from random picks out of a large ingredients file,
-  never picked from a list (2026-11-02).
+  never picked from a list (2026-11-02). Audited per game on 2026-11-03: told to make every
+  ingredient clear, Gemma glued unrelated picks ("A compass inside a coding club") or only
+  restated them, and gave games suggestions they could not use (Superhero got "a wig shop because
+  the school has closed"). Now the ingredients are a starting point for the game's own form, most
+  games draw one ingredient (or one of two categories), and pairs are kept only where they fit
+  (relationship + place, place + feeling).
 - Drills are quick reps of one skill, levelled, with no timers; Who / Where / What each have a
   "you start" secret card version (level 1) (2026-11-02).
 - Games may come from Chris Mead's exercise list, credited with `source`; no game has the partner
@@ -567,7 +572,15 @@ Decisions:
 - A drill can carry a `rubric`: five score anchors, adapted from docs/coaching-criteria.md, that
   the coach scores against instead of the general scale (2026-11-03).
 - Every game names its suggestion `ingredients` (a topic alone gave the same few ideas), and the
-  Who / Where / What partner-starts openers get fresh ingredients each turn (2026-11-03).
+  Who / Where / What partner-starts openers get fresh ingredients each turn (2026-11-03): a
+  feeling and one other category, alternating, since random place + activity pairs contradict.
+- The partner and the suggestions speak British English: one line in the partner's system prompt,
+  added by code, not part of the partner rules (2026-11-03).
+- Random partners are picked with the `rand` crate, and each scene start logs `partner: <id>
+  (random of N)` or `(chosen: <id>)` in the app log (2026-11-03).
+- The speech gate plays the first 300 ms of the quiet at a line's end, faded out: cutting it all
+  took the soft end of the last word, and lines sounded unfinished (2026-11-03,
+  docs/benchmarks.md).
 - The coach's rule 5 gained three user-approved checks: listened; gave, not asked; feeling and
   relationship (2026-11-03).
 - Built-in characters each have a different non-American accent, cloned from VCTK and OpenSLR 83
@@ -592,9 +605,21 @@ Next steps, in order:
 6. Carry-overs: finish the partner drill for Status Swap, Three-Line Scene, Word at a Time and Yes
    And; run the `drill --answer feeling` A/B; find a better Three-Line relationship wording; use
    the heart/skull tally to cut games.
+7. From 2026-11-03 (see Known limits): more occasion examples for Gift Exchange; test single words
+   in every voice; tell the coach how a scene ended, and that Gift Exchange's gifts are new each
+   time; a crutch-word check for Gemma (judge, then `drill --judge` A/B).
 
 Known limits:
 - Some invented openers still hint at the thing a partner-starts drill practises.
+- Gift Exchange: about half its suggestions are not really occasions ("a roadside breakdown"); it
+  has only four examples to copy.
+- Word at a Time: some cloned voices (seen with Thabo) give no audible speech for a single word,
+  so the partner goes quiet for a turn. Not yet tested across the voices.
+- The coach is not told how a scene ended, so a scene cut by the timer just after the partner's
+  line reads as if the user cut in; and in Gift Exchange it marks a run of new gifts as drift,
+  though a new gift each time is the game.
+- Gemma has favourite details it reuses across scenes ("smelling of peppermint", blue, velvet,
+  silver).
 - First, Second, Third Idea: the partner sometimes praises an idea ("how ambitious!"), which is
   mild judging. Watch for it.
 - The partner reuses the shape of its own earlier lines ("Yes, and we can...").

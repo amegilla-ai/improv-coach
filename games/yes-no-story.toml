@@ -15,8 +15,9 @@ suggestions = [
   "the dragon who was afraid of the dark",
   "the postman who never delivered a letter",
 ]
-# the suggestion is built from one random topic and place (data/scene-ingredients.json)
-ingredients = ["topic", "location"]
+# the suggestion starts from one random topic, which Gemma turns into a story title
+# (data/scene-ingredients.json)
+ingredients = ["topic"]
 # picked by code, in turn from a random start: about two Yes for every No
 clues = [
   "Yes", "No", "Yes", "Yes", "No", "Yes", "No", "Yes", "Yes", "Yes",

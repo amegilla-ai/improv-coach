@@ -42,7 +42,8 @@ fn mix(mut x: u64) -> u64 {
     x ^ (x >> 31)
 }
 
-/// One random ingredient from each of the game's categories, as (category, ingredient).
+/// One random ingredient from each of the game's categories, as (category, ingredient). An entry
+/// such as "location|problem" is one of those categories, picked at random.
 pub fn pick(game: &Game, seed: u64) -> Vec<(String, String)> {
     let default = [DEFAULT_CATEGORY.to_string()];
     let cats: &[String] = if game.ingredients.is_empty() {
@@ -52,10 +53,12 @@ pub fn pick(game: &Game, seed: u64) -> Vec<(String, String)> {
     };
     cats.iter()
         .enumerate()
-        .filter_map(|(i, cat)| {
+        .filter_map(|(i, entry)| {
+            let options: Vec<&str> = entry.split('|').collect();
+            let cat = options[mix(seed ^ mix(i as u64 + 101)) as usize % options.len()];
             let list = INGREDIENTS.get(cat)?;
             let n = mix(seed ^ mix(i as u64 + 1)) as usize % list.len();
-            Some((cat.clone(), list[n].clone()))
+            Some((cat.to_string(), list[n].clone()))
         })
         .collect()
 }
@@ -74,12 +77,9 @@ pub fn fill(text: &str, seed: u64) -> String {
     out
 }
 
-/// A random seed from the operating system's randomness (std seeds every RandomState from it).
+/// A random seed (rand's thread generator, seeded from the operating system).
 pub fn random_seed() -> u64 {
-    use std::hash::{BuildHasher, Hasher};
-    std::collections::hash_map::RandomState::new()
-        .build_hasher()
-        .finish()
+    rand::random()
 }
 
 /// Words too common to make two cards alike ("a pet shop" and "a toy shop" are different places).
@@ -139,7 +139,7 @@ pub fn ask(game: &Game, picks: &[(String, String)], recent: &[String]) -> String
     let examples = if game.ingredients.is_empty() {
         "Examples of suggestions for this game (copy their form and length, NOT their topics)"
     } else {
-        "Examples of the form only (one short line); yours will be more concrete"
+        "Examples of the form (copy their form and length, NOT their topics)"
     };
     let mut ask = format!(
         "Game: {} - {}\n\n{examples}:\n",
@@ -165,14 +165,17 @@ pub fn ask(game: &Game, picks: &[(String, String)], recent: &[String]) -> String
         ));
         return ask;
     }
-    ask.push_str("\nBuild it from these ingredients:\n");
+    // the ingredients are a starting point, not a checklist: told to make each one clear, Gemma
+    // glued unrelated picks together ("A compass inside a coding club") or only restated them
+    ask.push_str("\nStarting point:\n");
     for (cat, v) in picks {
         ask.push_str(&format!("- {cat}: {v}\n"));
     }
     ask.push_str(
-        "Use every ingredient: make each one clear in the line, by naming it or by a concrete \
-         detail that points to it. Do not say anything else about who the people are, where they \
-         are or what they are doing.",
+        "Write one suggestion for this game, in the form and length of the examples, built from \
+         the starting point. It must make sense on its own as one idea that the game can be \
+         played with, and be no longer than the examples. Keep each part of the starting point \
+         that fits; change or leave out a part that does not.",
     );
     if game.skill.is_some() {
         // a drill practises one skill, so the suggestion must be easy to work with
@@ -195,7 +198,9 @@ pub async fn fresh(
 ) -> (Option<String>, Vec<(String, String)>) {
     let picks = pick(game, seed);
     let messages = [
-        Message::system("You invent audience suggestions for short-form improv games."),
+        Message::system(
+            "You invent audience suggestions for short-form improv games, in British English.",
+        ),
         Message::user(ask(game, &picks, recent)),
     ];
     let reply = tokio::time::timeout(
@@ -301,6 +306,20 @@ mod tests {
                 assert!(seen.insert(v), "{cat}: {v} twice");
             }
         }
+    }
+
+    #[test]
+    fn an_either_entry_picks_one_of_its_categories() {
+        let mut g = game("open-scene");
+        g.ingredients = vec!["location|problem".into()];
+        let cats: std::collections::HashSet<String> = (0..40)
+            .map(|s| {
+                let picks = pick(&g, s);
+                assert_eq!(picks.len(), 1);
+                picks[0].0.clone()
+            })
+            .collect();
+        assert_eq!(cats, ["location", "problem"].map(String::from).into());
     }
 
     #[test]

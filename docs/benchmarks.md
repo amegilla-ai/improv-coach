@@ -128,6 +128,10 @@ direction. Backstops: audio capped at 4 s + 0.8 s per word, 15 s stall timeout, 
 The failing line now plays 3.3 s of clean speech, 3.6 s after the request. Normal takes also start
 with ~0.6 s of silence, which is now trimmed.
 
+2026-11-03: the gate counted anything under -35 dBFS as silence and dropped all of it at a line's
+end, which took the soft end of the last word too (0.1-0.5 s; Leanne's lines sounded unfinished,
+though Whisper still heard every word). It now plays the first 300 ms of that quiet, faded out.
+
 ## Partner reacting to the user's offer (2026-10-19)
 
 In a live I Know scene the partner ignored the user's added detail ("I'm so jealous") and switched to

@@ -15,8 +15,9 @@ suggestions = [
   "a parcel delivered to the wrong planet",
   "the cook who lost her sense of taste",
 ]
-# the suggestion is built from one random place and object (data/scene-ingredients.json)
-ingredients = ["location", "object"]
+# the suggestion starts from one random object or topic, which Gemma turns into a story title
+# (data/scene-ingredients.json)
+ingredients = ["object|topic"]
 # code picks the call, in turn from a random start, so the mix stays varied and the model never chooses
 clues = [
   "Detail", "Action", "Emotion", "Action", "Detail", "Detail", "Emotion", "Action",

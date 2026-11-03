@@ -14,8 +14,8 @@ suggestions = [
   "a school reunion",
   "a lost passport",
 ]
-# the suggestion is built from one random problem and object (data/scene-ingredients.json)
-ingredients = ["problem", "object"]
+# the suggestion starts from one random place or problem (data/scene-ingredients.json)
+ingredients = ["location|problem"]
 goal = "A three-line scene: the user, then you, then the user. Between the three lines it must be clear who you are to each other, what is happening and where."
 coach_focus = "Economy: making who, what and where clear in very few words."
 

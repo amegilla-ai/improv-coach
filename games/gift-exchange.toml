@@ -1,6 +1,6 @@
 name = "Gift Exchange"
 summary = "Give and name imaginary gifts"
-description = "Hand over an imaginary gift without naming it. The receiver names what it is and reacts. The giver then builds on that."
+description = "At the occasion in the suggestion, hand over an imaginary gift without naming it. The receiver names what it is and reacts. The giver then builds on that."
 how_to_play = "Hand your partner an imaginary gift without saying what it is (describe giving it, e.g. \"Here, careful, it's heavy\"). Your partner names what it is and reacts; you build on that. Then your partner gives you a gift: you name it and react, and your partner builds on what you said it was. Then it's your turn to give again."
 minutes = 3
 character = "bert"
@@ -11,8 +11,9 @@ suggestions = [
   "a first anniversary",
   "a surprise visit from a long-lost cousin",
 ]
-# the suggestion is built from one random relationship and place (data/scene-ingredients.json)
-ingredients = ["relationship", "location"]
+# the suggestion starts from one random place, which Gemma turns into an occasion there (a
+# relationship and a place is not an occasion) (data/scene-ingredients.json)
+ingredients = ["location"]
 # one clue per gift the partner hands over (code picks them in turn), so the gift stays a surprise
 clues = [
   "very heavy", "ice-cold", "wriggling", "ticking", "warm", "sticky", "humming", "lighter than it looks",

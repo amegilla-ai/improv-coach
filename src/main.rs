@@ -29,6 +29,7 @@ use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
+use rand::seq::IndexedRandom;
 use serde::Deserialize;
 
 use crate::casting::Casting;
@@ -582,11 +583,20 @@ async fn scene_ws(
         // judge and replay, which need the same partner every run).
         let picked = match partner.character.as_deref() {
             Some(id) => book.get(id),
-            None => characters::random(book.all(), suggest::random_seed()),
+            None => book.all().choose(&mut rand::rng()),
         };
         let Some(character) = picked.cloned() else {
             return err(StatusCode::NOT_FOUND, "no characters");
         };
+        tracing::info!(
+            "partner: {} ({} of {})",
+            character.id,
+            partner
+                .character
+                .as_ref()
+                .map_or("random".to_string(), |id| format!("chosen: {id}")),
+            book.all().len()
+        );
         character
     };
     let mut g = (*game).clone();

@@ -758,6 +758,8 @@ pub enum GateStop {
 /// Watches TTS audio as it streams. Qwen3-TTS sometimes fails to end a line: with some delivery
 /// directions it pads it with seconds of silence before and after, plus stray murmurs. The gate
 /// drops leading silence, stops at a long trailing silence, and reports a take that never speaks.
+/// The first `KEEP_TAIL` of the quiet at a line's end is played, faded out: it holds the soft end of
+/// the last word (below `QUIET_PEAK`), and cutting it there sounded like the line was cut off.
 #[derive(Default)]
 pub struct SpeechGate {
     window: Vec<i16>,
@@ -772,6 +774,7 @@ impl SpeechGate {
     const QUIET_PEAK: i16 = 600; // about -35 dBFS
     const MAX_LEAD: usize = 3 * tts::SAMPLE_RATE as usize;
     const MAX_TRAIL: usize = 12 * tts::SAMPLE_RATE as usize / 10; // 1.2 s
+    const KEEP_TAIL: usize = 3 * tts::SAMPLE_RATE as usize / 10; // 300 ms
 
     /// Feeds samples; returns the audio to play now, and a reason to stop if the take is done.
     pub fn push(&mut self, samples: &[i16]) -> (Vec<i16>, Option<GateStop>) {
@@ -794,6 +797,7 @@ impl SpeechGate {
                 self.trail += w.len();
                 self.held.extend(w);
                 if self.trail >= Self::MAX_TRAIL {
+                    out.extend(self.tail(Vec::new()));
                     return (out, Some(GateStop::EndOfLine));
                 }
             } else {
@@ -814,9 +818,23 @@ impl SpeechGate {
             let mut out = std::mem::take(&mut self.held);
             out.extend(rest);
             out
+        } else if self.started {
+            self.tail(rest)
         } else {
             Vec::new()
         }
+    }
+
+    /// The start of the quiet held at the end of a line (and `rest`), faded out to silence.
+    fn tail(&mut self, rest: Vec<i16>) -> Vec<i16> {
+        let mut out = std::mem::take(&mut self.held);
+        out.extend(rest);
+        out.truncate(Self::KEEP_TAIL);
+        let n = out.len() as f32;
+        for (i, s) in out.iter_mut().enumerate() {
+            *s = (*s as f32 * (1.0 - i as f32 / n)) as i16;
+        }
+        out
     }
 }
 
@@ -921,8 +939,12 @@ pub async fn run(
     let recent: Vec<String> = past
         .iter()
         // a drill only avoids its own recent suggestions: other games' elaborate ones pull it away
-        // from plain ones
-        .filter(|s| game.skill.is_none() || s.game_id == game.id)
+        // from plain ones; a game only avoids other games', not the drills' (their one-line
+        // openers, listed as "recently used", made Gemma write a game's suggestion as a line)
+        .filter(|s| match game.skill {
+            Some(_) => s.game_id == game.id,
+            None => s.skill.is_none(),
+        })
         .take(suggest::RECENT)
         .map(|s| s.suggestion.clone())
         .collect();
@@ -1802,8 +1824,8 @@ mod tests {
         assert_eq!(stop, Some(GateStop::EndOfLine));
         assert_eq!(
             played.len(),
-            tone(1.8, 0).len(),
-            "speech + pause + speech only"
+            tone(1.8, 0).len() + tone(0.3, 0).len(),
+            "speech + pause + speech, then the start of the quiet (the end of the last word)"
         );
     }
 
@@ -1876,16 +1898,16 @@ mod tests {
     }
 
     #[test]
-    fn speech_gate_finish_drops_trailing_silence_only() {
+    fn speech_gate_finish_keeps_a_faded_tail_of_the_trailing_quiet() {
         let mut g = SpeechGate::default();
         let (out, _) = g.push(&tone(1.0, 5000));
         assert_eq!(out.len(), tone(1.0, 0).len());
-        let (out, _) = g.push(&tone(0.5, 0));
+        let (out, _) = g.push(&tone(0.5, 500));
         assert!(out.is_empty(), "held until we know whether speech resumes");
-        assert!(
-            g.finish().is_empty(),
-            "the line ended: trailing silence is not played"
-        );
+        let tail = g.finish();
+        assert_eq!(tail.len(), tone(0.3, 0).len(), "only the first 300 ms of the quiet");
+        assert_eq!(tail[0], 500, "the soft end of the word, as it was");
+        assert!(tail.last().unwrap().abs() < 5, "faded out");
     }
 
     #[test]

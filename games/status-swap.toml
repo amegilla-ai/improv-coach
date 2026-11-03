@@ -12,8 +12,9 @@ suggestions = [
   "You start high status as a famous film star; your partner starts low as a nervous fan.",
   "You start low status as a job applicant; your partner starts high as the interviewer.",
 ]
-# the suggestion is built from one random relationship and place (data/scene-ingredients.json)
-ingredients = ["relationship", "location"]
+# the suggestion starts from one random relationship, which Gemma gives a high and a low status
+# (data/scene-ingredients.json)
+ingredients = ["relationship"]
 goal = "A scene in which the power gradually flips. The suggestion is written to the user: \"you\" means the user and \"your partner\" means you. Show status through how you speak: certainty, pace, who gives orders, who apologises."
 coach_focus = "Status through behaviour: showing high and low status in how you speak (certainty, pace, orders, apologies) and shifting it gradually."
 

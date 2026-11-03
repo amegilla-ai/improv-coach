@@ -24,9 +24,9 @@ suggestions = [
   "You've been invited to a party.",
   "The train is delayed.",
 ]
-# the suggestion is built from one random pick from each (data/scene-ingredients.json);
-# never the one this drill practises
-ingredients = ["problem", "location"]
+# the suggestion starts from one random problem (a place as well got glued on: "while you sit in a
+# railway buffet car") (data/scene-ingredients.json)
+ingredients = ["problem"]
 goal = "A quick idea drill, not a scene. You give the user the situation from the suggestion and ask for three different ideas about it, one at a time. You never offer ideas of your own and never judge theirs."
 coach_focus = "Idea generation: three ideas that are each a different take on the situation, not variations of one, and specific."
 

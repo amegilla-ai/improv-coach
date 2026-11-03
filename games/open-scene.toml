@@ -13,8 +13,10 @@ suggestions = [
   "a swimming pool at closing time",
   "a family heirloom",
 ]
-# the suggestion is built from one random place and problem (data/scene-ingredients.json)
-ingredients = ["location", "problem"]
+# the suggestion is one random place or problem (data/scene-ingredients.json), like a single
+# shout from an audience: a place and a problem together rarely fit ("a garden gate while the car
+# engine refuses to turn over")
+ingredients = ["location|problem"]
 goal = "A straight two-person scene from the suggestion. Help establish who you are to each other, where you are and what you want; once something unusual appears, heighten it."
 coach_focus = "Scene foundations: establishing who you are to each other, where you are and what you want early, then finding the unusual thing and heightening it."
 

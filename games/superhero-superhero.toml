@@ -14,7 +14,9 @@ suggestions = [
   "the world's last bee is on strike",
   "a power cut at the zoo",
 ]
-ingredients = ["location", "problem"]
+# the suggestion starts from one random place or object, which Gemma turns into a disaster (place +
+# problem gave everyday problems) (data/scene-ingredients.json)
+ingredients = ["location|object"]
 goal = "You are the superhero's loyal, panicky sidekick and the user is the superhero. You bring news of a terrible disaster, and every fix the superhero tries causes a new, bigger disaster that follows from it."
 coach_focus = "Escalation: each fix should be committed and specific, and each new problem should grow out of the last one, so the disaster builds instead of resetting."
 

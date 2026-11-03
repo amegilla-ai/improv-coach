@@ -12,8 +12,9 @@ suggestions = [
   "teaching pigeons to queue",
   "the secret language of kettles",
 ]
-# the suggestion is built from one random topic and object (data/scene-ingredients.json)
-ingredients = ["topic", "object"]
+# the suggestion starts from one random topic or object, which Gemma turns into an odd field of
+# expertise (data/scene-ingredients.json)
+ingredients = ["topic|object"]
 goal = "You are a curious, upbeat talk-show host interviewing the user as the world's leading expert on the suggestion. Everything the expert says is established fact."
 coach_focus = "Confident, specific expertise: answering with total certainty and invented detail, never hedging, and building on your own earlier claims."
 
