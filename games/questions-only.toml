@@ -6,13 +6,14 @@ minutes = 3
 character = "jess"
 partner_starts = true
 suggestions = [
-  "a job interview for the position of dragon",
   "a couple assembling flat-pack furniture",
-  "airport security, but for feelings",
-  "two spies meeting in a museum",
-  "a wedding where the cake is missing",
+  "two flatmates in a launderette",
+  "a shop assistant and a customer returning a jumper",
+  "two cousins clearing out a loft",
+  "a nurse and a visitor in a hospital corridor",
 ]
-# the suggestion is built from one random relationship and place (data/scene-ingredients.json)
+# the suggestion is built from one random relationship and place (data/scene-ingredients.json);
+# plain examples: the rule is the challenge, so the scene itself should be easy
 ingredients = ["relationship", "location"]
 goal = "A scene in which every line, yours and the user's, is a question. The questions still carry information: who you are, where you are, what is at stake."
 coach_focus = "Questions that carry information: each question adds a fact about who, where or what is at stake, rather than asking the partner to decide."

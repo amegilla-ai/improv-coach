@@ -23,7 +23,15 @@ Decisions:
   restated them, and gave games suggestions they could not use (Superhero got "a wig shop because
   the school has closed"). Now the ingredients are a starting point for the game's own form, most
   games draw one ingredient (or one of two categories), and pairs are kept only where they fit
-  (relationship + place, place + feeling).
+  (relationship + place).
+- Second suggestion audit, against each exercise's point (2026-11-04): a suggestion must not
+  give away or do the player's job for what the game practises. Who Are We? level 3 (was
+  Character Intro, place + feeling) is now about the relationship, from a two-person situation;
+  the partner-starts openers treat their picks as a starting point and drop anything that gives
+  the skill away; Three-Line Scene never starts from a place; the Weirdos draw one pick; Alphabet
+  Scene and Questions Only have plain examples (the rule is the challenge); Gift Exchange starts
+  from a relationship; Good, Bad, Weird Advice builds its later questions from random problems
+  instead of a fixed list; problems and topics grew to about 300 each.
 - Drills are quick reps of one skill, levelled, with no timers; Who / Where / What each have a
   "you start" secret card version (level 1) (2026-11-02).
 - Games may come from Chris Mead's exercise list, credited with `source`; no game has the partner
@@ -53,7 +61,9 @@ Next steps, in order:
    and drills: Superhero, Superhero; Action, Detail, Emotion; What You Just Said...; Good, Bad,
    Weird Advice; Weirdos; Paint the Picture; Yes/No Story; One Word POV; Truth Tellers; Taxi
    Driver; Say One Thing, Do Another; Heightening Game; Reincorporation Drill; Yes, Let's; One
-   Line Each; Character Intro.
+   Line Each; Who Are We? You Start; and, after the 2026-11-04 suggestion
+   audit, Who / Where / What Partner Starts, Three-Line Scene, the Weirdos, Alphabet Scene,
+   Questions Only, Gift Exchange and Good, Bad, Weird Advice.
 2. Voice-test the secret card drills and check the coach's per-card table against the transcript.
 3. More from Chris Mead's list: Repeat & Add (needs a "repeats the last line" check, for Don't
    Lose the Thread), Mapping, Old Job New Job, When Harry Met Sally, Scene Study, Tell Them the
@@ -72,8 +82,6 @@ Next steps, in order:
 
 Known limits:
 - Some invented openers still hint at the thing a partner-starts drill practises.
-- Gift Exchange: about half its suggestions are not really occasions ("a roadside breakdown"); it
-  has only four examples to copy.
 - Word at a Time: some cloned voices (seen with Thabo) give no audible speech for a single word,
   so the partner goes quiet for a turn. Not yet tested across the voices.
 - The coach is not told how a scene ended, so a scene cut by the timer just after the partner's

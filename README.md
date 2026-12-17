@@ -88,8 +88,11 @@ initiation, idea generation, building, specificity, escalation, listening). A dr
 (target skill, mode, level, objective; see [docs/game-rules.md](docs/game-rules.md)). After a
 drill the coach adds a drill assessment to its report: the skill scored 1-5 against the objective
 (not for being funny; against the drill's own `rubric` where it has one), your exact words as evidence, one missed chance, one recommendation, and
-whether to go up a level, repeat it or go down. Scores show on the drill's page and are saved in the
-session JSON. The plan is in `drillz-plan.md`. Drills are for quick, focused reps, built up in
+whether to go up a level, repeat it or go down. The score shows with what it means (the drill's
+own level line, or the general scale). Drills made of separate reps (secret cards, and Partner
+Starts with `reps = true`) are rated per rep instead: the coach marks each card or reply right or
+not, and the score is the count ("5 of 8 right"), not a 1-5 judgement (2026-11-04). Scores show on
+the drill's page and are saved in the session JSON. The plan is in `drillz-plan.md`. Drills are for quick, focused reps, built up in
 levels (1 you start, 2 the partner starts and you react, 3-5 still to build). So far:
 - Level 1, secret cards: Who Are We?, Where Are We? and What Are We Doing? Secret Card. Before each
   scene the thread shows you a card (a relationship, place or activity) your partner cannot see.
@@ -115,8 +118,8 @@ levels (1 you start, 2 the partner starts and you react, 3-5 still to build). So
   a person and an object; you bring them back, use them, and close on one. Level 2 One Line Each:
   you start, every line is one sentence (checked) that picks up a detail of the last, and your
   last line brings back the opening.
-- Who Are We to Each Other? level 3, Character Intro: from a place and a feeling, you show who
-  you are (job, age or relationship) in your first two lines without saying it.
+- Who Are We to Each Other? level 3, You Start (`character-intro`): from a two-person situation,
+  you choose who you are to each other and make it clear through what you say, without saying it.
 Fourteen of the games and drills came from [Chris Mead's exercise list](https://chrismead.notion.site/?v=07890c01fb7f41d9a8715df7068d4d92)
 (`source = "Chris Mead"`, shown as a chip on the card). Still to come: Heighten the Pattern level 2 (Object Justification) and
 Three-Line to Full Scene. No timers (the user's choice).
@@ -164,7 +167,7 @@ Idea are described under Skillz Drillz above.
 | Heightening Game | Bert | Skillz Drillz (escalation 1, family "Heighten the Pattern"): an everyday scene; the partner reveals one unusual thing on its second line, then accepts each step you take (`{added}`); 12 lines |
 | Yes, Let's | Diane | the partner suggests a first step ("Let's..."); every line after starts "Yes, let's" (checked both sides), treats the last idea as done and adds the next step (`{added}`) |
 | One Line Each | Sue | Skillz Drillz (listening 2, "Don't Lose the Thread"): you start; one sentence a line (checked both sides), each picking up a detail of the last; your 7th line closes on the opening |
-| Character Intro | Jess | Skillz Drillz (initiation 3, "Who Are We to Each Other?"): you start from a place and a feeling and show who you are in two lines, unsaid; 8 lines |
+| Who Are We? You Start | Jess | Skillz Drillz (initiation 3, "Who Are We to Each Other?"): you start from a two-person situation and make clear who you are to each other through what you say, unsaid; 6 lines |
 | Reincorporation Drill | Arthur | Skillz Drillz (listening 1, family "Don't Lose the Thread"): the partner opens naming a person and an object, builds without new people, and from its 6th line brings one back; 14 lines |
 
 | Field | Meaning |
@@ -445,6 +448,7 @@ python3 -c 'import json; r=[json.loads(l) for l in open("/home/haidij/AI/AppData
 |---|---|---|
 | `CLAUDE_BIN` | `~/.local/bin/claude` | Claude Code CLI used for coaching |
 | `COACH_MODEL` | `opus` | coach model when the page does not choose one; `off` runs no coaching (friends' browsers then default to Download for judging) |
+| `COACH_EFFORT` | `high` | the coach's thinking effort. Measured 2026-11-04 on Haiku over three saved scenes: `high` 24-33 s, `medium` 31-35 s (no faster), `low` 16-25 s, but one of three `low` notes missed the drill's point. Try one with `improv-coach coach-try <model> <effort> <session-id>...` (saves nothing to the sessions) |
 | `CLAUDE_PARTNER_API_KEY` | unset | a Claude API key: offers Claude Haiku 5.5 as the partner brain (billed per token, separately from your plan; see "Partner brain") |
 | `PARTNER_BRAIN` | `local` | default partner brain (`local` or `haiku`) before the page chooses |
 | `CLAUDE_PARTNER_MODEL` | `claude-haiku-5-5` | the Claude model for the partner (tested with Haiku 5.5 only) |

@@ -46,6 +46,8 @@ struct AppState {
     /// Claude Code CLI used for coaching (runs on the user's Claude subscription login).
     claude_bin: PathBuf,
     coach_model: String,
+    /// The coach's thinking effort (COACH_EFFORT: low, medium, high...).
+    coach_effort: String,
     /// Reviews the partner after each scene (judge.rs) until `judge_scenes` played scenes have
     /// been reviewed in all (JUDGE_SCENES; 0 turns it off).
     judge_model: String,
@@ -126,6 +128,9 @@ async fn main() -> Result<()> {
     if args.first().is_some_and(|a| a == "judge") {
         return judge::run_cli(&root, &args[1..]).await;
     }
+    if args.first().is_some_and(|a| a == "coach-try") {
+        return coach::try_cli(&root, &appdata_dir(), &claude_bin(), &args[1..]).await;
+    }
     if args.first().is_some_and(|a| a == "coach-compare") {
         return coach::compare_cli(&root, &appdata_dir(), services_from_env(), &args[1..]).await;
     }
@@ -177,6 +182,7 @@ async fn main() -> Result<()> {
         judge_scenes: env_num("JUDGE_SCENES", 15),
         insights_dir: appdata.join("insights"),
         coach_model: env_or("COACH_MODEL", "opus"),
+        coach_effort: env_or("COACH_EFFORT", "high"),
         usage_log: appdata.join("logs/coach-usage.jsonl"),
         characters: RwLock::new(CharacterBook::load(
             characters::builtin_dir(),
@@ -480,7 +486,7 @@ async fn coach_session(
         .collect();
     tracing::info!("coaching session {id} via Claude Code ({model})");
     let all_games: Vec<&Game> = s.games.iter().map(|g| g.as_ref()).collect();
-    match coach::coach(&s.claude_bin, &model, game, &session, &history, &all_games).await {
+    match coach::coach(&s.claude_bin, &model, &s.coach_effort, game, &session, &history, &all_games).await {
         Ok((report, usage)) => {
             let summary: Vec<String> = usage
                 .models

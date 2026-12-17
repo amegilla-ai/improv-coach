@@ -11,9 +11,10 @@ suggestions = [
   "a first anniversary",
   "a surprise visit from a long-lost cousin",
 ]
-# the suggestion starts from one random place, which Gemma turns into an occasion there (a
-# relationship and a place is not an occasion) (data/scene-ingredients.json)
-ingredients = ["location"]
+# the suggestion starts from one random relationship, which Gemma turns into an occasion for
+# them, where gifts are given (data/scene-ingredients.json); a random place made about half the
+# suggestions places rather than occasions
+ingredients = ["relationship"]
 # one clue per gift the partner hands over (code picks them in turn), so the gift stays a surprise
 clues = [
   "very heavy", "ice-cold", "wriggling", "ticking", "warm", "sticky", "humming", "lighter than it looks",

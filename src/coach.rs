@@ -107,24 +107,27 @@ pub struct DrillAssessment {
     /// The target skill, e.g. "idea_generation".
     pub skill: String,
     /// 1 not demonstrated, 2 emerging, 3 inconsistent, 4 consistent, 5 strong and independent.
+    /// For drills rated per rep, counted by code from the reps (see `score_from_reps`).
+    #[serde(default)]
     pub score: u8,
     /// The user's exact words that the score rests on.
     pub evidence: String,
     pub missed: Missed,
     pub recommendation: String,
     pub next: NextLevel,
-    /// Secret card drills: one row per card the user had a line for.
+    /// Drills rated per rep: one row per card, or per partner opener, the user had a line for.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reps: Vec<Rep>,
 }
 
-/// One rep of a secret card drill.
+/// One rep of a drill rated per rep: a secret card, or a partner opener.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Rep {
+    /// The card, or the partner's opener.
     pub card: String,
     /// The user's line for it.
     pub line: String,
-    /// Whether someone hearing only the line would know the card.
+    /// Whether the line got it right (yes or no; reports before 2026-11-04 may say partly).
     pub landed: Verdict,
     /// Whether the user said the card outright instead of showing it.
     pub named: bool,
@@ -230,15 +233,21 @@ fn report_schema(game_ids: &[&str], drill: bool, reps: bool) -> Value {
                 json!({
                     "card": {"type": "string"},
                     "line": {"type": "string"},
-                    "landed": {"type": "string", "enum": ["yes", "partly", "no"]},
+                    "landed": {"type": "string", "enum": ["yes", "no"]},
                     "named": {"type": "boolean"},
                 }),
                 &["card", "line", "landed", "named"],
             )});
-            props["drill"]["required"]
+            // the score is counted by code from the reps
+            props["drill"]["properties"]
+                .as_object_mut()
+                .expect("properties is an object")
+                .remove("score");
+            let req = props["drill"]["required"]
                 .as_array_mut()
-                .expect("required is a list")
-                .push(json!("reps"));
+                .expect("required is a list");
+            req.retain(|r| r != "score");
+            req.push(json!("reps"));
         }
         required.push("drill");
     }
@@ -347,10 +356,22 @@ pub fn build_prompt(
         p.push_str(&format!(
             "Cards after the user's last line were never used. Each card is a separate scene. \
              Fill in drill.reps with one row per card the user had a line for: the card, the \
-             user's line, landed (would someone hearing only that line know the {what}? yes, \
-             partly or no; the partner's reply, if any, shows what it understood) and named (did \
-             the user say the card outright instead of showing it?). Score on those rows.\n"
+             user's line, landed (would someone hearing only that line know the {what}? yes or \
+             no: yes only if it is clear, not a guess; the partner's reply, if any, shows what it \
+             understood) and named (did the user say the card outright instead of showing it?). \
+             The score is the number of rows that landed without naming it, counted by code.\n"
         ));
+    }
+    if game.skill.as_ref().is_some_and(|s| s.reps) && session.cards.is_empty() {
+        p.push_str(
+            "\nReps: each of the partner's lines is the opener of a separate scene (after the \
+             first, it starts \"New scene\"), and the user's next line replies to it. Fill in \
+             drill.reps with one row per opener the user replied to: card (the partner's opener, \
+             without \"New scene\"), line (the user's reply), landed (does the reply on its own \
+             do what the objective asks? yes or no: yes only if it is clear, not a guess) and \
+             named (did the user announce it outright instead of showing it?). The score is the \
+             number of rows that landed without naming it, counted by code.\n",
+        );
     }
     let earlier: Vec<&Session> = history
         .iter()
@@ -468,8 +489,8 @@ pub fn export_for_judging(game: &Game, session: &Session) -> String {
         // the in-app wording names fields of the JSON report
         .replace("Also fill in drill:", "Also give a drill assessment:")
         .replace(
-            "Fill in drill.reps with one row per card",
-            "Give a table with one row per card",
+            "Fill in drill.reps with one row per",
+            "Give a table with one row per",
         );
     let drill = if game.skill.is_some() {
         "\n## Drill assessment\nThe drill assessment asked for at the end of the scene below \
@@ -513,6 +534,7 @@ pub fn export_for_judging(game: &Game, session: &Session) -> String {
 pub async fn coach(
     claude_bin: &Path,
     model: &str,
+    effort: &str,
     game: &Game,
     session: &Session,
     history: &[Session],
@@ -528,13 +550,13 @@ pub async fn coach(
     let schema = report_schema(
         &all_games.iter().map(|g| g.id.as_str()).collect::<Vec<_>>(),
         game.skill.is_some(),
-        !session.cards.is_empty(),
+        !session.cards.is_empty() || game.rated_per_rep(),
     );
     let prompt = build_prompt(game, session, history, all_games);
     let v = run_claude(
         claude_bin,
         model,
-        "high",
+        effort,
         &system_prompt(),
         &schema,
         &prompt,
@@ -542,7 +564,9 @@ pub async fn coach(
     )
     .await
     .map_err(|e| e.context("the coach could not run"))?;
-    Ok((parse_response(&v)?, parse_usage(&v)))
+    let mut report = parse_response(&v)?;
+    score_from_reps(&mut report);
+    Ok((report, parse_usage(&v)))
 }
 
 /// Coaches one scene with the local model (llama-server, free, on this machine): the same
@@ -557,7 +581,7 @@ pub async fn coach_local(
     let schema = report_schema(
         &all_games.iter().map(|g| g.id.as_str()).collect::<Vec<_>>(),
         game.skill.is_some(),
-        !session.cards.is_empty(),
+        !session.cards.is_empty() || game.rated_per_rep(),
     );
     let body = json!({
         "model": svc.llm_model,
@@ -584,7 +608,76 @@ pub async fn coach_local(
     let text = v["choices"][0]["message"]["content"]
         .as_str()
         .unwrap_or_default();
-    serde_json::from_str(text).context("local coach report did not match the schema")
+    let mut report: CoachReport =
+        serde_json::from_str(text).context("local coach report did not match the schema")?;
+    score_from_reps(&mut report);
+    Ok(report)
+}
+
+/// The reps that got it right: landed, and not named outright.
+pub fn reps_right(reps: &[Rep]) -> usize {
+    reps.iter()
+        .filter(|r| r.landed == Verdict::Yes && !r.named)
+        .count()
+}
+
+/// For drills rated per rep, the 1-5 score (kept for history) is counted from the reps: all
+/// right 5, three quarters 4, half 3, a quarter 2, none 1.
+fn score_from_reps(report: &mut CoachReport) {
+    if let Some(d) = report.drill.as_mut().filter(|d| !d.reps.is_empty()) {
+        let share = reps_right(&d.reps) as f64 / d.reps.len() as f64;
+        d.score = 1 + (share * 4.0).round() as u8;
+    }
+}
+
+/// Coaches saved sessions again through the Claude coach at a given model and effort, for timing
+/// and comparing efforts: `improv-coach coach-try <model> <effort> <session-id>...`. Writes each
+/// report to drills/coach-try/; saves nothing to the sessions. Uses the subscription allowance.
+pub async fn try_cli(root: &Path, appdata: &Path, claude_bin: &Path, args: &[String]) -> Result<()> {
+    let [model, effort, ids @ ..] = args else {
+        bail!("usage: improv-coach coach-try <model> <effort> <session-id>...");
+    };
+    if ids.is_empty() {
+        bail!("usage: improv-coach coach-try <model> <effort> <session-id>...");
+    }
+    let games = games::load_all(&root.join("games"))?;
+    let all: Vec<&Game> = games.iter().collect();
+    let store = crate::store::Store::new(appdata.join("sessions"))?;
+    let out = appdata.join("drills").join("coach-try");
+    std::fs::create_dir_all(&out)?;
+    for id in ids {
+        let session = store.load(id)?;
+        let game = all
+            .iter()
+            .find(|g| g.id == session.game_id)
+            .ok_or_else(|| anyhow::anyhow!("no game {}", session.game_id))?;
+        let history: Vec<Session> = store
+            .list()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|x| x.id < session.id)
+            .collect();
+        let t = std::time::Instant::now();
+        let got = coach(claude_bin, model, effort, game, &session, &history, &all).await;
+        let ms = t.elapsed().as_millis();
+        let (report, usage) = match got {
+            Ok((r, u)) => (Some(r), Some(u)),
+            Err(e) => {
+                println!("{id}: FAILED in {ms} ms: {e:#}");
+                (None, None)
+            }
+        };
+        let row = json!({
+            "id": id, "game": session.game_id, "model": model, "effort": effort, "ms": ms,
+            "usage": usage, "report": report, "stored": session.coach,
+        });
+        let path = out.join(format!("{id}-{model}-{effort}.json"));
+        std::fs::write(&path, serde_json::to_vec_pretty(&row)?)?;
+        if let Some(u) = usage {
+            println!("{id}: {ms} ms, {} tokens -> {}", u.total_tokens(), path.display());
+        }
+    }
+    Ok(())
 }
 
 /// Coaches saved sessions with the local model and writes each report next to the stored Claude
@@ -768,6 +861,90 @@ pub fn parse_usage(v: &Value) -> CoachUsage {
         models,
         duration_ms: v["duration_ms"].as_u64().unwrap_or(0),
         api_equivalent_usd: v["total_cost_usd"].as_f64().unwrap_or(0.0),
+    }
+}
+
+#[cfg(test)]
+mod rep_tests {
+    use super::*;
+    use crate::store::Line;
+
+    fn rep(landed: Verdict, named: bool) -> Rep {
+        Rep {
+            card: "c".into(),
+            line: "l".into(),
+            landed,
+            named,
+        }
+    }
+
+    #[test]
+    fn a_drill_rated_per_rep_is_scored_by_counting_the_right_ones() {
+        let report = |reps: Vec<Rep>| CoachReport {
+            drill: Some(DrillAssessment {
+                skill: "initiation".into(),
+                score: 0,
+                evidence: String::new(),
+                missed: Missed {
+                    quote: String::new(),
+                    note: String::new(),
+                },
+                recommendation: String::new(),
+                next: NextLevel::Repeat,
+                reps,
+            }),
+            ..serde_json::from_value(json!({"checks": {
+                "accepted": {"verdict": "yes", "quote": "a"}, "added": {"verdict": "yes", "quote": "a"},
+                "specific": {"verdict": "yes", "quote": "a"}, "playful": {"verdict": "yes", "quote": "a"}},
+                "worked": "w", "try_next": "t"}))
+            .unwrap()
+        };
+        let score = |reps| {
+            let mut r = report(reps);
+            score_from_reps(&mut r);
+            r.drill.unwrap().score
+        };
+        let yes = || rep(Verdict::Yes, false);
+        let no = || rep(Verdict::No, false);
+        assert_eq!(score(vec![yes(), yes(), yes(), yes()]), 5);
+        assert_eq!(score(vec![yes(), yes(), yes(), no()]), 4);
+        assert_eq!(score(vec![yes(), yes(), no(), no()]), 3);
+        assert_eq!(score(vec![no(), no(), no(), no()]), 1);
+        // named outright is not right, even when it landed
+        assert_eq!(reps_right(&[rep(Verdict::Yes, true), yes()]), 1);
+    }
+
+    #[test]
+    fn partner_starts_drills_rate_each_reply_and_drop_the_one_to_five_score() {
+        let games =
+            games::load_all(&std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("games"))
+                .unwrap();
+        for id in ["who-are-we", "where-are-we", "what-are-we-doing", "who-card"] {
+            let g = games.iter().find(|g| g.id == id).unwrap();
+            assert!(g.rated_per_rep(), "{id}");
+        }
+        let plain = games.iter().find(|g| g.id == "character-intro").unwrap();
+        assert!(!plain.rated_per_rep());
+        let schema = report_schema(&["who-are-we"], true, true);
+        let drill = &schema["properties"]["drill"];
+        assert!(drill["properties"].get("score").is_none());
+        assert!(!drill["required"].as_array().unwrap().contains(&json!("score")));
+        assert_eq!(
+            drill["properties"]["reps"]["items"]["properties"]["landed"]["enum"],
+            json!(["yes", "no"])
+        );
+        let g = games.iter().find(|g| g.id == "who-are-we").unwrap();
+        let mut s = Session::new(&g.id, &g.name, "cascaded", "Did you bring it?", 500);
+        s.transcript.push(Line {
+            speaker: Speaker::Player,
+            text: "Of course, Mum.".into(),
+            at_ms: 10,
+            interrupted: false,
+            broke_rule: None,
+        });
+        let p = build_prompt(g, &s, &[], &[g]);
+        assert!(p.contains("one row per opener the user replied to"), "{p}");
+        assert!(p.contains("counted by code"));
     }
 }
 

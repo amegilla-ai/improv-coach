@@ -403,7 +403,7 @@ function showError(msg) {
 
 // ---------------------------------------------------------------- coaching
 
-async function requestCoaching(id, target = $('report')) {
+async function requestCoaching(id, target = $('report'), gameId = game && game.id) {
   target.hidden = false;
   if ($('pick-coach').value === 'off') {
     target.innerHTML = `<p class="hint">The coach is off, so nothing was sent to Claude. Use
@@ -420,10 +420,10 @@ async function requestCoaching(id, target = $('report')) {
   if (!r.ok) {
     target.innerHTML = `<p class="error">${esc(body.error)}</p>
       <button class="retry">Try again</button>`;
-    target.querySelector('.retry').addEventListener('click', () => requestCoaching(id, target));
+    target.querySelector('.retry').addEventListener('click', () => requestCoaching(id, target, gameId));
     return;
   }
-  target.innerHTML = renderReport(body);
+  target.innerHTML = renderReport(body, gameId);
   wireReport(target);
 }
 
@@ -438,13 +438,16 @@ const CHECKS = [
 ];
 const VERDICT = { yes: '&#10003; yes', partly: '~ partly', no: '&#10007; no' };
 
-function renderReport(r) {
+// A drill's own score levels, for showing what its score means.
+const rubricOf = (gameId) => ((games.find((g) => g.id === gameId) || {}).skill || {}).rubric;
+
+function renderReport(r, gameId) {
   // reports before 2026-11-03 have only the first four checks
   const rows = CHECKS.filter(([key]) => r.checks[key]).map(([key, label]) => {
     const c = r.checks[key];
     return `<span>${label}</span><span class="verdict ${c.verdict}">${VERDICT[c.verdict]}</span><q>${esc(c.quote)}</q>`;
   }).join('');
-  return `${renderDrill(r.drill)}<h3>Coach</h3><div class="checks">${rows}</div>
+  return `${renderDrill(r.drill, rubricOf(gameId))}<h3>Coach</h3><div class="checks">${rows}</div>
     <p><strong>Worked:</strong> ${esc(r.worked)}</p>
     <p><strong>Try next:</strong> ${esc(r.try_next)}</p>${renderMore(r)}`;
 }
@@ -528,26 +531,39 @@ const DRILLS_FIRST = ['Who Are We to Each Other?', 'Where Are We?', 'What Are We
 const DRILLS_LAST = ['One Word POV'];
 const NEXT_LEVEL = { increase: 'go up a level', repeat: 'repeat this level', decrease: 'go down a level' };
 
+// What 1 to 5 means when a drill has no score levels of its own (the coach's general scale).
+const GENERAL_SCALE = ['', 'not shown', 'starting to show', 'shown some of the time',
+  'shown consistently', 'shown strongly, without help'];
+
+// Reps that got it right: landed, and not named outright.
+const repsRight = (reps) => reps.filter((r) => r.landed === 'yes' && !r.named).length;
+
+// A drill's score as shown: "5 of 8 right" for drills rated per rep, else "3/5" with its meaning.
+function scoreText(d, rubric) {
+  if (d.reps && d.reps.length) return `${repsRight(d.reps)} of ${d.reps.length} right`;
+  const meaning = (rubric && rubric[d.score - 1]) || GENERAL_SCALE[d.score] || '';
+  return `${d.score}/5${meaning ? `: ${meaning}` : ''}`;
+}
+
 // The drill part of a coach report: the skill score and what to do next.
-function renderDrill(d) {
+function renderDrill(d, rubric) {
   if (!d) return '';
   const skill = (SKILLS.find(([id]) => id === d.skill) || [d.skill, d.skill])[1];
-  return `<div class="drill-score"><h3>${esc(skill)}: ${d.score}/5</h3>
+  return `<div class="drill-score"><h3>${esc(skill)}: ${esc(scoreText(d, rubric))}</h3>
     <p><q>${esc(d.evidence)}</q></p>
     <p><strong>Missed:</strong> <q>${esc(d.missed.quote)}</q> ${esc(d.missed.note)}</p>
     <p><strong>Next time:</strong> ${esc(d.recommendation)} <span class="hint">(${NEXT_LEVEL[d.next] || esc(d.next)})</span></p>
     ${renderReps(d.reps)}</div>`;
 }
 
-// Secret card drills: one row per card - did it come across, and was it named outright.
+// Drills rated per rep: one row per card or partner opener - right or not, and named outright.
 function renderReps(reps) {
   if (!reps || !reps.length) return '';
-  const landed = { yes: 'came across', partly: 'partly', no: 'did not come across' };
+  const landed = { yes: 'right', partly: 'partly', no: 'not right' };
   const rows = reps.map((r) => `<tr><td>${esc(r.card)}</td><td><q>${esc(r.line)}</q></td>
     <td class="verdict ${esc(r.landed)}">${landed[r.landed] || esc(r.landed)}</td>
     <td>${r.named ? 'named it' : ''}</td></tr>`).join('');
-  const hits = reps.filter((r) => r.landed === 'yes' && !r.named).length;
-  return `<h4>Your cards: ${hits} of ${reps.length} came across without naming them</h4>
+  return `<h4>${repsRight(reps)} of ${reps.length} right (clear, and not named outright)</h4>
     <table class="reps"><tbody>${rows}</tbody></table>`;
 }
 
@@ -607,7 +623,7 @@ function renderLevels(g) {
   const done = d.rows.filter((r) => r.game_id === g.id).slice(0, 5);
   const meta = [
     done.length
-      ? `Recent scores: ${done.map((r) => `<a href="#" class="drill-result" data-id="${esc(r.id)}">${r.drill.score}</a>`).join(' ')}`
+      ? `Recent scores: ${done.map((r) => `<a href="#" class="drill-result" data-id="${esc(r.id)}">${r.drill.reps && r.drill.reps.length ? `${repsRight(r.drill.reps)}/${r.drill.reps.length}` : r.drill.score}</a>`).join(' ')}`
       : 'Not played yet',
     d.last ? `coach's last advice: ${NEXT_LEVEL[d.last.drill.next] || esc(d.last.drill.next)}` : '',
   ].filter(Boolean).join(' &middot; ');
@@ -675,11 +691,11 @@ async function showSession(id) {
     <ol class="transcript">${lines}</ol><div class="report" id="detail-report"></div>`;
   renderRating($('detail-rate'), s.id, s.rating);
   if (s.coach) {
-    $('detail-report').innerHTML = renderReport({ ...s.coach, stats: s.stats });
+    $('detail-report').innerHTML = renderReport({ ...s.coach, stats: s.stats }, s.game_id);
     wireReport($('detail-report'));
   } else {
     $('detail-report').innerHTML = '<button class="primary">Get coaching</button>';
-    $('detail-report').querySelector('button').addEventListener('click', () => requestCoaching(id, $('detail-report')));
+    $('detail-report').querySelector('button').addEventListener('click', () => requestCoaching(id, $('detail-report'), s.game_id));
   }
   d.scrollIntoView({ behavior: 'smooth' });
 }

@@ -7,15 +7,16 @@ character = "jess"
 partner_starts = false
 max_lines = 3
 suggestions = [
-  "a broken lift",
-  "the night before a wedding",
-  "a fishing trip",
-  "an operating theatre",
-  "a school reunion",
   "a lost passport",
+  "the night before a wedding",
+  "a borrowed ladder",
+  "a burnt dinner",
+  "a secret recipe",
+  "an unpaid parking fine",
 ]
-# the suggestion starts from one random place or problem (data/scene-ingredients.json)
-ingredients = ["location|problem"]
+# the suggestion starts from one random topic, object or problem (data/scene-ingredients.json);
+# never a place: the player sets up who, what and where themselves
+ingredients = ["topic|object|problem"]
 goal = "A three-line scene: the user, then you, then the user. Between the three lines it must be clear who you are to each other, what is happening and where."
 coach_focus = "Economy: making who, what and where clear in very few words."
 

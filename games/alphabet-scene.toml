@@ -6,12 +6,13 @@ minutes = 4
 character = "tom"
 partner_starts = false
 suggestions = [
-  "a ghost tour where the guide is scared of ghosts",
-  "two astronauts and one sandwich",
-  "a library that has banned silence",
-  "the final of a competitive gardening show",
+  "two neighbours at a bus stop",
+  "a driving instructor and a learner in a car park",
+  "two friends sorting out a garden shed",
+  "a waiter and a diner in a quiet cafe",
 ]
-# the suggestion is built from one random relationship and place (data/scene-ingredients.json)
+# the suggestion is built from one random relationship and place (data/scene-ingredients.json);
+# plain examples: the rule is the challenge, so the scene itself should be easy
 ingredients = ["relationship", "location"]
 max_lines = 26
 goal = "A real scene in which each line starts with the next letter of the alphabet, from A to Z. The scene matters more than the letter: the letter should sound natural."

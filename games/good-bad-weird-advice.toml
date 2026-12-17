@@ -16,18 +16,6 @@ suggestions = [
   "What should I do on a rainy Sunday?",
 ]
 ingredients = ["problem"]
-# the second and third questions, picked by code
-clues = [
-  "How do I stop biting my nails?", "What should I wear to a job interview?",
-  "How do I ask for a pay rise?", "How do I get my toddler to eat vegetables?",
-  "What should I name my new dog?", "How do I get over a break-up?",
-  "How do I stay awake in afternoon meetings?", "What should I say in a wedding speech?",
-  "How do I keep my houseplants alive?", "How do I get my neighbours to turn the music down?",
-  "How do I learn to cook?", "What do I do if I forget someone's name?",
-  "How do I save money for a holiday?", "How do I stop my flatmate eating my food?",
-  "How do I get fit without a gym?", "What should I do on my birthday?",
-  "How do I make a good first impression?", "How do I stop worrying about the future?",
-]
 goal = "A quick idea drill, not a scene. You ask the user questions that need advice. For each question you ask for good advice, then bad advice, then weird advice. You never give advice yourself and never judge theirs."
 coach_focus = "Idea generation: three clearly different answers to one question (good, bad, weird), each specific and committed, the weird one genuinely surprising rather than random."
 
@@ -56,7 +44,7 @@ check = "question"
 
 [[move]]
 lines = [4, 4]
-say = "Ask this new question as someone who needs advice: {clue} Then ask the user for good advice on it."
+say = "Ask a new question, unrelated to the last, as someone who needs advice, starting from this situation: {problem}. Put it in your own words as one question asking for advice, then ask the user for good advice on it."
 check = "question"
 one_idea = false
 
@@ -72,7 +60,7 @@ check = "question"
 
 [[move]]
 lines = [7, 7]
-say = "Ask this new question as someone who needs advice: {clue} Then ask the user for good advice on it."
+say = "Ask a new question, unrelated to the last, as someone who needs advice, starting from this situation: {problem}. Put it in your own words as one question asking for advice, then ask the user for good advice on it."
 check = "question"
 one_idea = false
 

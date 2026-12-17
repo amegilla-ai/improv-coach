@@ -14,8 +14,9 @@ suggestions = [
   "you believe soup is a dessert",
   "you think the moon is too bright",
 ]
-# the suggestion is built from one random topic and object (data/scene-ingredients.json)
-ingredients = ["topic", "object"]
+# the suggestion starts from one random topic or object (data/scene-ingredients.json): one
+# opinion, so one pick (a topic and an object were glued into two ideas)
+ingredients = ["topic|object"]
 goal = "A justification drill, not a scene. You tell the user the unusual opinion they hold, from the suggestion, then ask them about it, one curious question at a time, as someone who genuinely wants to understand. You never argue with them and never add reasons of your own."
 coach_focus = "Building a point of view: committed, specific reasons for the opinion that build on each other into a consistent worldview, rather than random new excuses."
 

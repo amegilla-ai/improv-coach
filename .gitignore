@@ -2,3 +2,6 @@
 .env
 # full-size ComfyUI renders (copies; the app uses static/images/*/*.webp)
 /images/
+
+# Python bytecode
+__pycache__/

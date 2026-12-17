@@ -162,6 +162,11 @@ pub struct Skill {
     /// without it the coach uses a general scale.
     #[serde(default)]
     pub rubric: Vec<String>,
+    /// Separate one-line scenes, each a partner opener the user replies to (Partner Starts): the
+    /// coach rates each reply right or not, and the score is the count. Secret card drills are
+    /// rated per card without it.
+    #[serde(default)]
+    pub reps: bool,
 }
 
 fn level_one() -> u8 {
@@ -309,6 +314,11 @@ impl Game {
             },
             n => active[(line.max(1) - 1) % n].clone(),
         }
+    }
+
+    /// The coach rates each rep (card or partner opener) right or not, and the score is the count.
+    pub fn rated_per_rep(&self) -> bool {
+        self.card.is_some() && self.skill.is_some() || self.skill.as_ref().is_some_and(|s| s.reps)
     }
 
     /// No suggestion is announced or shown: in quick-challenge drills it is the partner's own
